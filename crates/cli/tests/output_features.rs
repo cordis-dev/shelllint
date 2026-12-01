@@ -19,6 +19,7 @@ fn run_in(dir: Option<&Path>, args: &[&str], stdin: &str) -> Out {
         .env_remove("SHELLCHECK_OPTS")
         .env("XDG_CONFIG_HOME", "/nonexistent")
         .env("HOME", "/nonexistent")
+        .env("APPDATA", "/nonexistent")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -270,6 +271,61 @@ fn stdin_filename_directory_supplies_shellcheckrc_and_editorconfig() {
     let other = format!("--stdin-filename={}/no-editorconfig/x.sh", root);
     let o = run(&["-f", "gcc", &other, "-"], "echo $1\n");
     assert!(o.stdout.contains("SC2148"), "{}", o.stdout);
+}
+
+/// `--strict-rc` and `template=` find the same rc file as the check does.
+#[test]
+fn stdin_filename_that_does_not_exist_uses_the_rc_file_above_for_every_key() {
+    let d = tmpdir();
+    write(&d.join("a/x"), "");
+    let a = d.join("a");
+    write(&d.join(".shellcheckrc"), "bogus-key=1\n");
+    let o = run_in(Some(&a), &["--strict-rc", "--stdin-filename=new.sh", "-"], CLEAN);
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
+
+    let script = "#!/bin/sh\n{% if x %}\necho hi\n{% endif %}\n";
+    let args = ["-f", "gcc", "--stdin-filename=new.sh", "-"];
+    write(&d.join(".shellcheckrc"), "\n");
+    let o = run_in(Some(&a), &args, script);
+    assert_eq!(o.code, 1, "{}{}", o.stdout, o.stderr);
+    write(&d.join(".shellcheckrc"), "template=jinja\n");
+    let o = run_in(Some(&a), &args, script);
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+}
+
+#[test]
+fn stdin_filename_in_a_missing_folder_uses_the_config_files_above() {
+    let d = tmpdir();
+    write(&d.join("a/x"), "");
+    let a = d.join("a");
+    let args = ["-f", "gcc", "--stdin-filename=new/dir/x.sh", "-"];
+    let script = "#!/bin/sh\necho $1\n";
+    for (file, text) in
+        [(".shellcheckrc", "disable=SC2086\n"), (".editorconfig", "root = true\n[*.sh]\nshellcheck.disable = SC2086\n")]
+    {
+        write(&d.join(file), text);
+        let o = run_in(Some(&a), &args, script);
+        assert_eq!(o.code, 0, "{}: {}{}", file, o.stdout, o.stderr);
+        std::fs::remove_file(d.join(file)).unwrap();
+        let o = run_in(Some(&a), &args, script);
+        assert_eq!(o.code, 1, "{}: {}{}", file, o.stdout, o.stderr);
+    }
+    write(&d.join(".shellcheckrc"), "bogus-key=1\n");
+    let o = run_in(Some(&a), &["--strict-rc", "--stdin-filename=new/dir/x.sh", "-"], CLEAN);
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
+}
+
+/// Like ShellCheck, which looks for `-` in the current folder.
+#[test]
+fn plain_stdin_uses_the_rc_file_above() {
+    let d = tmpdir();
+    write(&d.join("a/x"), "");
+    write(&d.join(".shellcheckrc"), "disable=SC2086\n");
+    let o = run_in(Some(&d.join("a")), &["-f", "gcc", "-"], "#!/bin/sh\necho $1\n");
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    write(&d.join(".shellcheckrc"), "bogus-key=1\n");
+    let o = run_in(Some(&d.join("a")), &["--strict-rc", "-"], CLEAN);
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
 }
 
 #[test]

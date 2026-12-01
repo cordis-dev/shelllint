@@ -160,7 +160,7 @@ fn find_problems(text: &str) -> Vec<(usize, usize, String)> {
 
 /// The rc file (path, text) that applies to `filename`, without any warning output.
 fn rc_text_for(options: &Options, filename: &str) -> Option<(String, String)> {
-    sys::quiet_rc_text(options.rcfile.as_deref(), filename)
+    sys::quiet_rc_text(options, filename)
 }
 
 /// Does the rc file that applies to `filename` say `template=jinja`?

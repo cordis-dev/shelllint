@@ -49,7 +49,42 @@ pub fn io_interface(options: &Options, files: &[String]) -> IoInterface {
     }
 }
 
+/// `normalize`, except that standard input (`-` or the `--stdin-filename` path) and its
+/// folder need not exist. Like `canonicalizePath`, this puts `-` in the current folder, so
+/// rc files above it apply.
+fn normalize_input(stdin_name: Option<&str>, x: &str) -> String {
+    if x == "-" {
+        combine(&canonical("."), x)
+    } else if stdin_name == Some(x) {
+        canonical_start(x)
+    } else {
+        normalize(x)
+    }
+}
+
+/// `canonical`, but if `x` does not exist, this resolves the longest start of it that does
+/// and keeps the rest, like `canonicalizePath`.
+fn canonical_start(x: &str) -> String {
+    let path = Path::new(x);
+    let resolve = |start: &Path| {
+        let rest = path.strip_prefix(start).ok()?;
+        if rest.as_os_str().is_empty() {
+            return std::fs::canonicalize(start).ok();
+        }
+        let start = if start.as_os_str().is_empty() { Path::new(".") } else { start };
+        Some(std::fs::canonicalize(start).ok()?.join(rest))
+    };
+    let found = path.ancestors().find_map(resolve);
+    found.map_or_else(|| x.to_string(), |p| strip_verbatim(&p.to_string_lossy()))
+}
+
+/// `canonical` for an input file or a sourced one. `-` is standard input, so a file or
+/// link with that name is not accessed.
 fn normalize(x: &str) -> String {
+    if x == "-" { x.to_string() } else { canonical(x) }
+}
+
+fn canonical(x: &str) -> String {
     std::fs::canonicalize(x).map(|p| strip_verbatim(&p.to_string_lossy())).unwrap_or_else(|_| x.to_string())
 }
 
@@ -292,11 +327,11 @@ pub fn file_exists(path: &str) -> bool {
 }
 
 /// The text of the rc file that applies to `filename` (the `--rcfile` if
-/// given), read without any warning output. Used for the formatter keys.
-pub fn quiet_rc_text(rcfile: Option<&str>, filename: &str) -> Option<(String, String)> {
-    let paths = match rcfile {
-        Some(f) => vec![f.to_string()],
-        None => IoInterface::config_paths(&dir_of(&normalize(filename))),
+/// given), read without any warning output. Used for the keys the CLI handles.
+pub fn quiet_rc_text(options: &Options, filename: &str) -> Option<(String, String)> {
+    let paths = match &options.rcfile {
+        Some(f) => vec![f.clone()],
+        None => IoInterface::config_paths(&dir_of(&normalize_input(options.stdin_filename.as_deref(), filename))),
     };
     // Only regular files: reading a fifo or process substitution here would
     // consume what the real read later needs. (So `color=` in such an rc file
@@ -361,21 +396,6 @@ fn simplify_path(p: &str) -> String {
 }
 
 impl IoInterface {
-    /// `normalize`, except that the `--stdin-filename` path need not exist: its
-    /// directory is resolved and the file name kept, as for a real file.
-    fn normalize_input(&self, x: &str) -> String {
-        if self.stdin_name.as_deref() == Some(x) && std::fs::canonicalize(x).is_err() {
-            let p = Path::new(x);
-            if let (Some(parent), Some(name)) = (p.parent(), p.file_name()) {
-                let parent = if parent.as_os_str().is_empty() { Path::new(".") } else { parent };
-                if let Ok(dir) = std::fs::canonicalize(parent) {
-                    return combine(&strip_verbatim(&dir.to_string_lossy()), &name.to_string_lossy());
-                }
-            }
-        }
-        normalize(x)
-    }
-
     fn allowable(&self, rc_suggests_external: Option<bool>, x: &str) -> bool {
         if rc_suggests_external.unwrap_or(self.external_sources) { true } else { self.inputs.contains(&normalize(x)) }
     }
@@ -444,7 +464,7 @@ impl IoInterface {
                 result
             }
             None => {
-                let path = self.normalize_input(filename);
+                let path = normalize_input(self.stdin_name.as_deref(), filename);
                 let dir = dir_of(&path);
                 if dir == cache.0 {
                     return cache.1.clone();
@@ -458,8 +478,9 @@ impl IoInterface {
 }
 
 impl EditorConfigFs for IoInterface {
+    /// `path` is a folder, so here `-` is not standard input.
     fn normalize(&self, path: &str) -> String {
-        self.normalize_input(path)
+        canonical_start(path)
     }
 
     fn read_config(&self, file: &str) -> Option<(String, String)> {

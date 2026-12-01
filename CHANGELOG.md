@@ -46,6 +46,12 @@ Each release also states which upstream ShellCheck commit it ports.
   `--output` file that can't be opened, and for commands that write no report:
   `--dump-ast`, `--fix --dry-run` and `--fix` with only standard input. `--fix` with an
   empty list of files now writes an empty report.
+- With a relative `--stdin-filename` that does not exist yet, `--strict-rc` and the rc
+  keys `template=`, `color=` and `wiki-link-count=` now also use an rc file above the
+  current folder. If its folder does not exist either, every rc key and `.editorconfig`
+  do too.
+- A script read from `-` without `--stdin-filename` now also uses an rc file above the
+  current folder, like in ShellCheck.
 - zsh: a long line of commands no longer rescans the rest of the line for `()` at every
   command, and a word with many `}` is no longer rescanned per brace. Output is
   unchanged (567 of 567 oh-my-zsh files give the same report). On 40k commands on one

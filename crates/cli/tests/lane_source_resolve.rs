@@ -153,6 +153,25 @@ fn source_from_path_only_for_bare_names_and_after_normal_search() {
 }
 
 #[test]
+fn folder_called_dash_still_finds_editorconfig() {
+    let d = TempDir::new("dash-folder");
+    d.write(
+        ".editorconfig",
+        "[*]
+shellcheck.disable=SC2086
+",
+    );
+    d.write(
+        "work/-/main.sh",
+        "#!/bin/sh
+echo $1
+",
+    );
+    let o = run_in(&d.0.join("work"), &["-f", "gcc", "--", "-/main.sh"], None);
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+}
+
+#[test]
 fn cache_depends_on_the_home_directory() {
     let d = TempDir::new("cache-home");
     d.write("h1/lib/l.sh", "foo=1\n");
