@@ -200,7 +200,8 @@ fn process(flags: &[Flag], files: &[String]) -> Result<Status, Status> {
             print_err(&get_usage_info());
             return Err(Status::SyntaxFailure);
         }
-        if !options.fix {
+        // `--dump-ast` ignores `--fix`.
+        if !options.fix || options.dump_ast {
             for f in all_files.iter_mut() {
                 if *f == "-" {
                     *f = name.clone();
@@ -245,7 +246,9 @@ fn process(flags: &[Flag], files: &[String]) -> Result<Status, Status> {
         }
     }
     if options.fix {
-        return Ok(fix::run_fix(&options, formatter, &all_files));
+        // `--fix` skips standard input, so a file with this name is read from disk.
+        options.stdin_filename = None;
+        return Ok(fix::run_fix(&mut options, formatter, &all_files));
     }
 
     let sys = io_interface(&options, &all_files);
@@ -418,6 +421,28 @@ pub(crate) fn apply_rc_template(spec: &mut CheckSpec, options: &Options, filenam
     }
 }
 
+/// How to check `filename`, or the status to report if it must not be checked. `--fix` uses
+/// this too, so it only changes files that are checked, and for the same shell.
+pub(crate) fn make_spec(
+    sys: &dyn SystemInterface,
+    options: &Options,
+    filename: &str,
+    contents: String,
+) -> Result<CheckSpec, Status> {
+    if options.strict_rc && !options.check_spec.ignore_rc && rcstrict::rc_has_problems(options, filename) {
+        return Err(Status::RuntimeException);
+    }
+    let mut spec = CheckSpec { filename: filename.to_string(), script: contents, ..options.check_spec.clone() };
+    apply_rc_template(&mut spec, options, filename);
+    let shell_flag = options.check_spec.shell_type_override.is_some();
+    match shell_inference::decide(&options.shell_inference, shell_flag, spec.ignore_rc, sys, filename, &spec.script) {
+        Some(shell_inference::Decision::Skip) => return Err(Status::NoProblems),
+        Some(shell_inference::Decision::Use(sh)) => spec.shell_type_override = Some(sh),
+        None => {}
+    }
+    Ok(spec)
+}
+
 fn process_file(
     sys: &sys::IoInterface,
     format: &mut dyn Formatter,
@@ -434,17 +459,10 @@ fn process_file(
             return (Status::RuntimeException, 0);
         }
     };
-    if options.strict_rc && !options.check_spec.ignore_rc && rcstrict::rc_has_problems(options, filename) {
-        return (Status::RuntimeException, 0);
-    }
-    let mut spec = CheckSpec { filename: filename.to_string(), script: contents, ..options.check_spec.clone() };
-    apply_rc_template(&mut spec, options, filename);
-    let shell_flag = options.check_spec.shell_type_override.is_some();
-    match shell_inference::decide(&options.shell_inference, shell_flag, spec.ignore_rc, sys, filename, &spec.script) {
-        Some(shell_inference::Decision::Skip) => return (Status::NoProblems, 0),
-        Some(shell_inference::Decision::Use(sh)) => spec.shell_type_override = Some(sh),
-        None => {}
-    }
+    let spec = match make_spec(sys, options, filename, contents) {
+        Ok(spec) => spec,
+        Err(status) => return (status, 0),
+    };
     let result = match &options.cache_dir {
         Some(dir) if filename != "-" => cache::check_cached(sys, dir, options, spec),
         _ => check_script_owned(sys, spec),

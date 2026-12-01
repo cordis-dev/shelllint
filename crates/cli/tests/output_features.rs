@@ -272,6 +272,16 @@ fn stdin_filename_directory_supplies_shellcheckrc_and_editorconfig() {
     assert!(o.stdout.contains("SC2148"), "{}", o.stdout);
 }
 
+/// `--dump-ast` ignores `--fix`, so `--fix` must not change which file is dumped.
+#[test]
+fn stdin_filename_names_the_dumped_script_with_fix() {
+    let args = ["--norc", "--stdin-filename=a.sh", "--dump-ast", "-"];
+    let want = run(&args, CLEAN);
+    assert!(want.stdout.starts_with("{\"file\":\"a.sh\""), "{}{}", want.stdout, want.stderr);
+    let o = run(&[&args[..], &["--fix"]].concat(), CLEAN);
+    assert_eq!((o.code, o.stdout), (want.code, want.stdout), "{}", o.stderr);
+}
+
 #[test]
 fn stdin_filename_needs_dash() {
     let d = tmpdir();

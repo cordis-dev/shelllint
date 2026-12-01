@@ -26,10 +26,15 @@ fn tmp() -> PathBuf {
 }
 
 fn run_in(dir: &Path, args: &[&str]) -> Out {
+    // Without the config files of the user running the tests.
+    let none = std::env::temp_dir().join("shelllint-discovery-no-user-config");
     let o = Command::new(env!("CARGO_BIN_EXE_shelllint"))
         .args(args)
         .current_dir(dir)
         .env_remove("SHELLCHECK_OPTS")
+        .env("HOME", &none)
+        .env("APPDATA", &none)
+        .env("XDG_CONFIG_HOME", &none)
         .stdin(Stdio::null())
         .output()
         .unwrap();
@@ -233,6 +238,46 @@ fn changed_since_against_an_older_ref() {
     let o = run_in(&d, &["-f", "gcc", "--changed-since=HEAD~1", "a.sh"]);
     assert_eq!(o.code, 1);
     assert!(o.stdout.starts_with("a.sh:4:"), "{}", o.stdout);
+}
+
+#[test]
+fn changed_since_limits_fix() {
+    let d = repo();
+    git(&d, &["config", "core.autocrlf", "false"]);
+    put(&d, "a.sh", "#!/bin/sh\necho $1\ntrue\ntrue\necho ok\n");
+    commit_all(&d);
+    put(&d, "a.sh", "#!/bin/sh\necho $1\ntrue\ntrue\necho $2\n");
+    let o = run_in(&d, &["--fix", "--changed-since=HEAD", "a.sh"]);
+    assert_eq!((o.code, o.stdout.as_str()), (0, ""), "{}", o.stderr);
+    assert_eq!(fs::read_to_string(d.join("a.sh")).unwrap(), "#!/bin/sh\necho $1\ntrue\ntrue\necho \"$2\"\n");
+}
+
+/// A fix can also change a line that the user did not change. That must not bring the
+/// other findings on that line into scope.
+#[test]
+fn changed_since_fix_does_not_extend_to_lines_it_touched() {
+    let d = repo();
+    git(&d, &["config", "core.autocrlf", "false"]);
+    put(&d, "a.sh", "#!/bin/sh\nx=`cat one \\\n  two`; echo $2 \"$x\"\n");
+    commit_all(&d);
+    put(&d, "a.sh", "#!/bin/sh\nx=`cat CHANGED \\\n  two`; echo $2 \"$x\"\n");
+    let o = run_in(&d, &["--norc", "-f", "gcc", "--fix", "--changed-since=HEAD", "a.sh"]);
+    assert_eq!((o.code, o.stdout.as_str()), (0, ""), "{}", o.stderr);
+    assert_eq!(fs::read_to_string(d.join("a.sh")).unwrap(), "#!/bin/sh\nx=$(cat CHANGED \\\n  two); echo $2 \"$x\"\n");
+}
+
+/// The first round joins lines 2 and 3, so the unchanged `echo $1` moves to line 4, which
+/// was a changed line before.
+#[test]
+fn changed_since_fix_follows_joined_lines() {
+    let d = repo();
+    git(&d, &["config", "core.autocrlf", "false"]);
+    put(&d, "a.sh", "#!/bin/sh\ncp -\\\nr a b\necho ok\necho $1\n");
+    commit_all(&d);
+    put(&d, "a.sh", "#!/bin/sh\ncp  -\\\nr a b\necho $2\necho $1\n");
+    let o = run_in(&d, &["--norc", "-f", "gcc", "--fix", "--changed-since=HEAD", "a.sh"]);
+    assert_eq!((o.code, o.stdout.as_str()), (0, ""), "{}", o.stderr);
+    assert_eq!(fs::read_to_string(d.join("a.sh")).unwrap(), "#!/bin/sh\ncp  -R a b\necho \"$2\"\necho $1\n");
 }
 
 #[test]

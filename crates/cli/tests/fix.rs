@@ -42,10 +42,15 @@ impl Drop for TempDir {
 
 fn run_in(dir: &Path, args: &[&str], stdin: &str) -> Out {
     use std::io::Write;
+    // Without the config files of the user running the tests.
+    let none = std::env::temp_dir().join("shelllint-fix-no-user-config");
     let mut child = Command::new(env!("CARGO_BIN_EXE_shelllint"))
         .args(args)
         .current_dir(dir)
         .env_remove("SHELLCHECK_OPTS")
+        .env("HOME", &none)
+        .env("APPDATA", &none)
+        .env("XDG_CONFIG_HOME", &none)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -93,6 +98,24 @@ fn remaining_issues_are_reported_in_the_chosen_format() {
     // -f quiet prints nothing, but the exit code still says issues remain.
     let o = run_in(&d.0, &["--fix", "-f", "quiet", "t.sh"], "");
     assert_eq!((o.code, o.stdout.as_str(), o.stderr.as_str()), (1, "", ""));
+}
+
+/// `--fix` must not change a file that the check skips or refuses.
+#[test]
+fn files_that_are_not_checked_are_not_fixed() {
+    let d = TempDir::new("not-checked");
+    let node = "#!/usr/bin/env node\necho $1\n";
+    d.write("tool", node);
+    let o = run_in(&d.0, &["--fix", "--skip-unsupported-shebang", "tool"], "");
+    assert_eq!((o.code, o.stdout.as_str()), (0, ""), "{}", o.stderr);
+    assert_eq!(d.read("tool"), node);
+
+    d.write(".shellcheckrc", "disabel=SC2086\n");
+    d.write("t.sh", FIXABLE);
+    let o = run_in(&d.0, &["--fix", "--strict-rc", "t.sh"], "");
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert_eq!(o.stderr.matches("unknown directive").count(), 1, "{}", o.stderr);
+    assert_eq!(d.read("t.sh"), FIXABLE);
 }
 
 #[test]
@@ -280,4 +303,18 @@ fn non_utf8_files_are_not_rewritten() {
     assert_eq!(o.code, 2);
     assert!(o.stderr.contains("not valid UTF-8"), "{}", o.stderr);
     assert_eq!(std::fs::read(d.0.join("t.sh")).unwrap(), bytes);
+}
+
+/// Fixes for standard input must not end up in the file with that name.
+#[test]
+fn stdin_filename_does_not_replace_a_file_to_fix() {
+    let d = TempDir::new("stdin-filename");
+    d.write("a.sh", "#!/bin/sh\necho disk $1\n");
+    let stdin = "#!/bin/sh\necho stdin\necho a b $1\n";
+    let args = ["--norc", "--stdin-filename=a.sh", "-f", "gcc", "--fix", "-", "a.sh"];
+    let o = run_in(&d.0, &[&args[..], &["--dry-run"]].concat(), stdin);
+    assert!(o.stdout.contains("+echo disk \"$1\""), "{}{}", o.stdout, o.stderr);
+    let o = run_in(&d.0, &args, stdin);
+    assert_eq!(d.read("a.sh"), "#!/bin/sh\necho disk \"$1\"\n", "{}{}", o.stdout, o.stderr);
+    assert!(!(o.stdout + &o.stderr).contains("handle is closed"));
 }

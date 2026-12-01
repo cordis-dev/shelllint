@@ -23,7 +23,8 @@ below a matching directory.
 **`--changed-since[=REF]`** reports only findings that touch lines changed
 relative to REF (default `HEAD`). Untracked files count as entirely changed.
 Write the ref with `=`. Outside a git repository, or with an unknown ref, it
-exits 2. It can't be used with standard input.
+exits 2. It can't be used with standard input. `--fix` only fixes the findings
+it reports.
 
 **`--stdin-filename=PATH`** reports the script read from `-` as PATH, in every
 format. PATH's directory decides which rc file applies and how `SCRIPTDIR` and

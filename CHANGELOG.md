@@ -20,10 +20,18 @@ Each release also states which upstream ShellCheck commit it ports.
 
 - `undefined-command` on Windows no longer looks up names that start with a drive or
   contain `\`, which could access any path.
+- `--fix` no longer applies fixes for standard input to a file that has the same name
+  as `--stdin-filename`. With `--dump-ast`, which ignores `--fix`, the script now gets
+  that name.
 - The MCP server no longer accesses the files that a script sources, so a script can't
   make Windows connect to a network server. A script that sources itself under another
   spelling, such as through a link, now gets SC1091. For the same reason,
   `undefined-command` skips `$PATH` folders that are not absolute there.
+- `--fix` with `--changed-since` now only fixes findings on changed lines, as
+  `--dry-run` shows. It fixed the whole file.
+- `--fix` now follows `--fallback-shell`, `--infer-shell-from-name`,
+  `--skip-unsupported-shebang` and `--strict-rc` when it changes files. It could change
+  files that the check skips or refuses, or fix them for another shell.
 - zsh: a long line of commands no longer rescans the rest of the line for `()` at every
   command, and a word with many `}` is no longer rescanned per brace. Output is
   unchanged (567 of 567 oh-my-zsh files give the same report). On 40k commands on one

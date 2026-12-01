@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;
 
-use shelllint_core::interface::CheckResult;
+use shelllint_core::interface::{CheckResult, Fix};
 
 use crate::options::Options;
 
@@ -326,6 +326,29 @@ pub fn changed_lines(rev: &str, files: &[String]) -> Result<ChangedLines, String
     Ok(map)
 }
 
+/// Update the changed lines of `file` after `fix` was applied to it. Asking git again
+/// would also count the lines that only the fix changed.
+pub fn follow_fix(changed: &mut ChangedLines, file: &str, fix: &Fix) {
+    // Fixes never add lines, but can join them: `cp -\<newline>r` becomes `cp -R`.
+    debug_assert!(fix.replacements.iter().all(|r| !r.string.contains('\n')));
+    if fix.replacements.iter().all(|r| r.start_pos.line == r.end_pos.line) {
+        return;
+    }
+    let moved = |line: i64| {
+        let joined = |start: i64, end: i64| (line.min(end) - start).max(0);
+        line - fix.replacements.iter().map(|r| joined(r.start_pos.line, r.end_pos.line)).sum::<i64>()
+    };
+    let target = std::fs::canonicalize(file).ok();
+    for (name, ranges) in changed {
+        // The same file can be given under several names.
+        if name == file || (target.is_some() && std::fs::canonicalize(name).ok() == target) {
+            for (a, b) in ranges {
+                (*a, *b) = (moved(*a), moved(*b));
+            }
+        }
+    }
+}
+
 /// Drop the findings that do not touch a changed line. Findings located in
 /// other files (sourced scripts) are dropped too, except the malformed
 /// EditorConfig error, which must still fail the run.
@@ -406,5 +429,20 @@ mod tests {
     fn hunks() {
         let d = "diff --git a/x b/x\n@@ -1,2 +1,3 @@\n+a\n@@ -5 +7 @@\n@@ -9,2 +10,0 @@\n@@ -20,0 +21,2 @@\n";
         assert_eq!(parse_hunks(d), vec![(1, 3), (7, 7), (21, 22)]);
+    }
+
+    #[test]
+    fn changed_lines_follow_joined_lines() {
+        use shelllint_core::interface::{Position, Replacement, new_replacement};
+        let pos = |line| Position { file: "a.sh".into(), line, column: 4 };
+        let rep = |a, b| Replacement { start_pos: pos(a), end_pos: pos(b), string: "-R".into(), ..new_replacement() };
+        let ranges = vec![(1, 2), (4, 4), (5, 6), (9, 9), (12, i64::MAX)];
+        let mut changed = ChangedLines::from([("a.sh".into(), ranges.clone()), ("b.sh".into(), ranges.clone())]);
+        follow_fix(&mut changed, "a.sh", &Fix { replacements: vec![rep(2, 2)] });
+        assert_eq!(changed["a.sh"], ranges);
+        // Lines 3 to 5 become line 3, and lines 8 and 9 become line 6.
+        follow_fix(&mut changed, "a.sh", &Fix { replacements: vec![rep(8, 9), rep(3, 5)] });
+        assert_eq!(changed["a.sh"], vec![(1, 2), (3, 3), (3, 4), (6, 6), (9, i64::MAX - 3)]);
+        assert_eq!(changed["b.sh"], ranges);
     }
 }

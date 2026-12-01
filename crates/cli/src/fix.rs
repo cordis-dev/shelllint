@@ -14,17 +14,18 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use shelllint_checker::check_script_owned;
-use shelllint_core::interface::{CheckSpec, Fix, SystemInterface};
+use shelllint_core::interface::{Fix, SystemInterface};
 use shelllint_formatter::{Formatter, by_name, diff};
 
 use crate::options::Options;
 use crate::sys::{self, io_interface};
-use crate::{Status, print_err, run_formatter};
+use crate::{Status, discover, make_spec, print_err, run_formatter};
 
 /// Rounds of fixing before giving up on reaching a fixed point.
 const MAX_ROUNDS: usize = 16;
 
-pub(crate) fn run_fix(options: &Options, formatter: Box<dyn Formatter>, files: &[String]) -> Status {
+/// Changes `options.changed_lines` when fixes move lines.
+pub(crate) fn run_fix(options: &mut Options, formatter: Box<dyn Formatter>, files: &[String]) -> Status {
     let mut status = Status::NoProblems;
     let mut targets: Vec<String> = vec![];
     for file in files {
@@ -92,14 +93,13 @@ impl Fixer {
     }
 
     /// One `-f diff | patch -p1` over every file; true if any file changed.
-    fn round(&mut self, sys: &dyn SystemInterface, options: &Options, targets: &[String]) -> bool {
+    fn round(&mut self, sys: &dyn SystemInterface, options: &mut Options, targets: &[String]) -> bool {
         let mut changed = false;
         for file in targets {
             // Unreadable files are reported by the final lint.
             let Ok(contents) = sys.read_file(None, file) else { continue };
-            let mut spec = CheckSpec { filename: file.clone(), script: contents, ..options.check_spec.clone() };
-            crate::apply_rc_template(&mut spec, options, file);
-            let result = check_script_owned(sys, spec);
+            let Ok(spec) = make_spec(sys, options, file, contents) else { continue };
+            let result = discover::keep_changed(options, check_script_owned(sys, spec));
             for (name, fix) in diff::fixes_by_file(&result) {
                 if self.reported.contains(&name) {
                     continue;
@@ -110,7 +110,13 @@ impl Fixer {
                     continue;
                 }
                 match fix_file(&name, &fix) {
-                    Ok(c) => changed |= c,
+                    Ok(false) => {}
+                    Ok(true) => {
+                        changed = true;
+                        if let Some(lines) = &mut options.changed_lines {
+                            discover::follow_fix(lines, &name, &fix);
+                        }
+                    }
                     Err(msg) => {
                         print_err(&format!("--fix: not fixing {}", msg));
                         self.reported.insert(name);
