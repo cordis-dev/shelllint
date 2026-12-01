@@ -7,9 +7,10 @@
 // DIVERGENCE: caches live in `Mutex`es instead of `IORef`s so the interface is
 // `Sync`.
 
-use std::collections::HashMap;
-use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsStr;
+use std::io::{ErrorKind, Read};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -22,13 +23,29 @@ use shelllint_core::interface::{ErrorMessage, SystemInterface};
 
 use crate::options::Options;
 
+/// Why a file could not be read, with the message to report.
+pub enum ReadError {
+    /// The `-x` or `--local-sources` policy does not allow it, so it was not read.
+    Refused(ErrorMessage),
+    /// Reading it failed, for example because it does not exist.
+    Failed(ErrorMessage),
+}
+
 pub struct IoInterface {
     external_sources: bool,
     source_paths: Vec<String>,
     source_functions: Vec<String>,
     source_from_path: bool,
+    local_sources: bool,
     rcfile: Option<String>,
     inputs: Vec<String>,
+    /// With `--local-sources`, the input files as `absolute` paths, so links are not
+    /// resolved, and as canonical paths: RCDIR is canonical.
+    given: HashSet<PathBuf>,
+    /// On Windows, both paths of each input file, by the `upper_case` of the absolute one.
+    given_in_upper_case: HashMap<Vec<String>, Vec<(PathBuf, PathBuf)>>,
+    /// See `given_roots`.
+    given_roots: Vec<PathBuf>,
     /// `--stdin-filename`: the name standard input is reported (and looked up) as.
     stdin_name: Option<String>,
     cache: Mutex<HashMap<String, String>>,
@@ -36,13 +53,27 @@ pub struct IoInterface {
 }
 
 pub fn io_interface(options: &Options, files: &[String]) -> IoInterface {
+    let inputs: Vec<String> = files.iter().map(|f| normalize(f)).collect();
+    let given: Vec<PathBuf> = if options.local_sources { files.iter().map(|f| absolute(f)).collect() } else { vec![] };
+    let given_roots = given_roots(&given);
+    let mut given_in_upper_case: HashMap<_, Vec<_>> = HashMap::new();
+    if cfg!(windows) {
+        for (path, real) in given.iter().zip(&inputs) {
+            given_in_upper_case.entry(upper_case(path)).or_default().push((path.clone(), PathBuf::from(real)));
+        }
+    }
+    let real = inputs.iter().take(given.len()).map(PathBuf::from);
     IoInterface {
         external_sources: options.external_sources,
         source_paths: options.source_paths.clone(),
         source_functions: options.source_functions.clone(),
         source_from_path: options.source_from_path,
+        local_sources: options.local_sources,
         rcfile: options.rcfile.clone(),
-        inputs: files.iter().map(|f| normalize(f)).collect(),
+        given: real.chain(given).collect(),
+        given_in_upper_case,
+        given_roots,
+        inputs,
         stdin_name: options.stdin_filename.clone(),
         cache: Mutex::new(HashMap::new()),
         config_cache: Mutex::new((String::new(), None)),
@@ -86,6 +117,181 @@ fn normalize(x: &str) -> String {
 
 fn canonical(x: &str) -> String {
     std::fs::canonicalize(x).map(|p| strip_verbatim(&p.to_string_lossy())).unwrap_or_else(|_| x.to_string())
+}
+
+/// `x` as an absolute path, worked out from its text without accessing it. `-` (standard
+/// input) stays as it is, so that a file or link called `./-` does not count as an input.
+fn absolute(x: &str) -> PathBuf {
+    if x == "-" { PathBuf::from(x) } else { std::path::absolute(x).unwrap_or_else(|_| PathBuf::from(x)) }
+}
+
+/// How else the `given` input files spell the current folder on Windows, for example with
+/// short names (`C:\LONGNA~1`). Sources found through SCRIPTDIR start the same way. This
+/// only looks at input files, never at a path from a script.
+fn given_roots(given: &[PathBuf]) -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = vec![];
+    if !cfg!(windows) || given.is_empty() {
+        return roots;
+    }
+    let Ok(current) = std::env::current_dir() else {
+        return roots;
+    };
+    let real = PathBuf::from(canonical(&current.to_string_lossy()));
+    // Many input files start the same way, and each check accesses the disk.
+    let mut tried = HashSet::new();
+    for path in given {
+        // A short name replaces one part, so the number of parts stays the same.
+        let start: PathBuf = path.components().take(real.components().count()).collect();
+        // The drive or share must be the same, so `\\?\` paths never match.
+        if start.components().next() == real.components().next()
+            && start != current
+            && start != real
+            && tried.insert(start.clone())
+            && is_same_without_links(&start, &real, Path::new(""))
+        {
+            roots.push(start);
+        }
+    }
+    roots
+}
+
+// Checks the text first, then each part for links without following them, because even
+// checking that a network path exists connects to its server.
+fn is_local(x: &str, given_roots: &[PathBuf]) -> bool {
+    let Ok(mut current) = std::env::current_dir() else {
+        return false;
+    };
+    let mut x = x.to_string();
+    // Only used for absolute paths.
+    let mut roots = vec![];
+    if Path::new(&x).is_absolute() {
+        // They can spell the current folder either way: RCDIR is canonical.
+        let canonical = PathBuf::from(normalize(&current.to_string_lossy()));
+        // On Windows, this resolves `..` before the root is removed. Afterwards it would be
+        // resolved from `current`, which can have other parents than `canonical`.
+        x = absolute(&x).to_string_lossy().into_owned();
+        roots = vec![current.clone(), canonical.clone()];
+        for root in [&current, &canonical] {
+            roots.extend(in_other_case(Path::new(&x), root, &canonical));
+        }
+        roots.extend_from_slice(given_roots);
+    }
+    let Some(Ok(path)) = relative_to(&x, &roots).map(std::path::absolute) else {
+        return false;
+    };
+    // On Windows, `..\work\x` can also spell the current folder in other letter case.
+    let start = if path.starts_with(&current) {
+        Some(current.clone())
+    } else {
+        in_other_case(&path, &current, Path::new(&normalize(&current.to_string_lossy())))
+    };
+    let Some(rest) = start.and_then(|s| path.strip_prefix(s).ok()) else {
+        return false;
+    };
+    stays_inside(rest)
+        && rest.iter().all(|part| {
+            current.push(part);
+            !may_be_link(&current) && !is_short_name_of_git(&current)
+        })
+}
+
+/// Whether the last part of `path` is a Windows short name of `.git`. That is not always
+/// `git~1`: it is `git~2` if, for example, a folder called `..git` is already `git~1`.
+/// This accesses `path`, so it must not go through links.
+fn is_short_name_of_git(path: &Path) -> bool {
+    if !cfg!(windows) || !path.file_name().is_some_and(|name| name.to_string_lossy().contains('~')) {
+        return false;
+    }
+    match std::fs::canonicalize(path) {
+        Ok(real) => real.file_name().is_some_and(|name| name.eq_ignore_ascii_case(".git")),
+        Err(e) => !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory),
+    }
+}
+
+/// Whether the absolute `path` itself is a link (or a Windows junction), or exists but
+/// cannot be inspected: Windows can still follow a junction whose attributes we may not read.
+fn may_be_link(path: &Path) -> bool {
+    // Windows changes some names, but only at the end of a path: `link ` and `link...`
+    // become `link`, and `nul` becomes a device. We would inspect something else than what
+    // a longer path goes through.
+    if std::path::absolute(path).map_or(true, |p| p != path) {
+        return true;
+    }
+    match path.symlink_metadata() {
+        Ok(m) => m.is_symlink(),
+        Err(e) => !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory),
+    }
+}
+
+/// The start of the absolute `path`, if that is the folder `root` (whose canonical path is
+/// `real`) in other letter case.
+fn in_other_case(path: &Path, root: &Path, real: &Path) -> Option<PathBuf> {
+    let start: PathBuf = path.components().take(root.components().count()).collect();
+    (start != root && differs_only_in_case(&start, root, real)).then_some(start)
+}
+
+/// Whether `path` is `known` (whose canonical path is `real`) in other letter case. A
+/// Windows folder can be case-sensitive, so `path` may still be another file or a link:
+/// first look for links without following them, then compare the canonical paths.
+fn differs_only_in_case(path: &Path, known: &Path, real: &Path) -> bool {
+    cfg!(windows) && equal_ignoring_case(path, known) && is_same_without_links(path, real, known)
+}
+
+/// Compares only the text. This decides whether `a` may be accessed, so the drive or server
+/// may only differ in ASCII letters: other letters could make it another server. Windows
+/// also ignores the case of other letters in file names. Rust's rules for them are not
+/// exactly the same, so the canonical paths must be compared afterwards.
+fn equal_ignoring_case(a: &Path, b: &Path) -> bool {
+    let upper = |part: &OsStr| part.to_str().map(str::to_uppercase);
+    let same = |a: Component, b: Component| {
+        a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
+            || match (a, b) {
+                (Component::Normal(a), Component::Normal(b)) => upper(a).is_some_and(|a| Some(a) == upper(b)),
+                _ => false,
+            }
+    };
+    a.components().count() == b.components().count() && a.components().zip(b.components()).all(|(a, b)| same(a, b))
+}
+
+/// The same for all paths that are `equal_ignoring_case`, but it can also be the same for
+/// others. So this only finds candidates, which still need `differs_only_in_case`.
+fn upper_case(path: &Path) -> Vec<String> {
+    path.components().map(|part| part.as_os_str().to_string_lossy().to_uppercase()).collect()
+}
+
+/// Whether the canonical path of `path` is `real`, and no part of `path` is a link, except
+/// where it starts exactly like `known`, which we already use. From the first difference
+/// on, even if only in letter case, a part can be another link. This accesses `path`, so
+/// its text must be checked first unless it comes from an input file.
+fn is_same_without_links(path: &Path, real: &Path, known: &Path) -> bool {
+    let parts: Vec<&Path> = path.ancestors().filter(|p| !known.starts_with(p)).collect();
+    !parts.iter().rev().any(|p| may_be_link(p)) && Path::new(&normalize(&path.to_string_lossy())) == real
+}
+
+/// `x` relative to the current folder, going only by its text. `None` if it may be
+/// elsewhere. `roots` are the spellings of the current folder. The result can still
+/// contain `..`.
+fn relative_to<'a>(x: &'a str, roots: &[impl AsRef<Path>]) -> Option<&'a Path> {
+    let path = Path::new(x);
+    let rest = if path.is_absolute() {
+        // `\\server\x` only matches if the current folder is on that share. `\\?\x` and
+        // `\\.\x` never match.
+        roots.iter().find_map(|r| path.strip_prefix(r).ok())?
+    } else if path.has_root() {
+        return None; // `\x` on Windows
+    } else {
+        path
+    };
+    // `C:x` and alternate data streams. Elsewhere, `:` is an ordinary character.
+    (!cfg!(windows) || !rest.to_string_lossy().contains(':')).then_some(rest)
+}
+
+/// `rest` is relative to the current folder. Any `..` is refused: `std::path::absolute`
+/// keeps it on Unix, where resolving it as text is wrong after a link.
+fn stays_inside(rest: &Path) -> bool {
+    // `git~1` is the usual Windows short name of `.git`; git refuses it too. Others need
+    // disk access, see `is_short_name_of_git`.
+    !rest.iter().any(|part| ["..", ".git", "git~1"].iter().any(|bad| part.eq_ignore_ascii_case(bad)))
 }
 
 /// Haskell `show` of the IOException `openBinaryFile` raises.
@@ -317,9 +523,9 @@ pub fn input_file(file: &str) -> Result<(String, bool), std::io::Error> {
 
 /// System.Directory `doesFileExist`: the path exists (following symlinks)
 /// and is not a directory, so fifos, devices and `/proc/self/fd/N` (process
-/// substitution) count.
+/// substitution) count. `-` is standard input, never a file.
 fn does_file_exist(path: &str) -> bool {
-    std::fs::metadata(path).map(|m| !m.is_dir()).unwrap_or(false)
+    path != "-" && std::fs::metadata(path).map(|m| !m.is_dir()).unwrap_or(false)
 }
 
 pub fn file_exists(path: &str) -> bool {
@@ -396,8 +602,65 @@ fn simplify_path(p: &str) -> String {
 }
 
 impl IoInterface {
+    /// Whether `--local-sources` lets us access `x` at all, even to see if it exists.
+    /// Input files are always allowed. They are compared with `absolute` first, since
+    /// canonicalizing `x` would already access it. A sourced `-` would read standard
+    /// input, which is not in the current folder, so it is only allowed as an input.
+    fn may_touch(&self, x: &str) -> bool {
+        !self.local_sources || self.is_given(&absolute(x)) || (x != "-" && is_local(x, &self.given_roots))
+    }
+
+    fn is_given(&self, path: &Path) -> bool {
+        self.given.contains(path)
+            || (cfg!(windows)
+                && self
+                    .given_in_upper_case
+                    .get(&upper_case(path))
+                    .is_some_and(|found| found.iter().any(|(g, real)| differs_only_in_case(path, g, real))))
+    }
+
+    fn source_exists(&self, x: &str) -> bool {
+        self.may_touch(x) && does_file_exist(x)
+    }
+
+    /// Why `x` may not be read (the end of the error message), or `None` if it may.
+    /// `may_touch` comes first because `normalize` accesses `x`.
+    fn refusal(&self, rc_suggests_external: Option<bool>, x: &str) -> Option<&'static str> {
+        // DIVERGENCE: `--local-sources` (not in ShellCheck) also refuses with `-x`.
+        if !self.may_touch(x) {
+            Some(" was not specified as input, and --local-sources does not allow following it.")
+        } else if rc_suggests_external.unwrap_or(self.external_sources) || self.inputs.contains(&normalize(x)) {
+            None
+        } else if rc_suggests_external == Some(false) {
+            Some(" was not specified as input, and external files were disabled via directive.")
+        } else {
+            Some(" was not specified as input (see shellcheck -x).")
+        }
+    }
+
     fn allowable(&self, rc_suggests_external: Option<bool>, x: &str) -> bool {
-        if rc_suggests_external.unwrap_or(self.external_sources) { true } else { self.inputs.contains(&normalize(x)) }
+        self.refusal(rc_suggests_external, x).is_none()
+    }
+
+    /// `read_file`, but the error tells a refusal from a failure.
+    pub fn try_read(&self, rc_suggests_external: Option<bool>, file: &str) -> Result<String, ReadError> {
+        if let Some(x) = self.cache.lock().unwrap().get(file) {
+            return Ok(x.clone());
+        }
+        if let Some(reason) = self.refusal(rc_suggests_external, file) {
+            return Err(ReadError::Refused(format!("{file}{reason}")));
+        }
+        // `--stdin-filename`: the script named PATH is what arrives on stdin.
+        let from = if self.stdin_name.as_deref() == Some(file) { "-" } else { file };
+        match input_file(from) {
+            Ok((contents, should_cache)) => {
+                if should_cache {
+                    self.cache.lock().unwrap().insert(file.to_string(), contents.clone());
+                }
+                Ok(contents)
+            }
+            Err(e) => Err(ReadError::Failed(show_io_error(file, &e))),
+        }
     }
 
     fn read_config(file: &str) -> Option<(String, String)> {
@@ -500,26 +763,7 @@ impl SystemInterface for IoInterface {
     }
 
     fn read_file(&self, rc_suggests_external: Option<bool>, file: &str) -> Result<String, ErrorMessage> {
-        if let Some(x) = self.cache.lock().unwrap().get(file) {
-            return Ok(x.clone());
-        }
-        if self.allowable(rc_suggests_external, file) {
-            // `--stdin-filename`: the script named PATH is what arrives on stdin.
-            let from = if self.stdin_name.as_deref() == Some(file) { "-" } else { file };
-            match input_file(from) {
-                Ok((contents, should_cache)) => {
-                    if should_cache {
-                        self.cache.lock().unwrap().insert(file.to_string(), contents.clone());
-                    }
-                    Ok(contents)
-                }
-                Err(e) => Err(show_io_error(file, &e)),
-            }
-        } else if rc_suggests_external == Some(false) {
-            Err(format!("{} was not specified as input, and external files were disabled via directive.", file))
-        } else {
-            Err(format!("{} was not specified as input (see shellcheck -x).", file))
-        }
+        self.try_read(rc_suggests_external, file).map_err(|(ReadError::Refused(m) | ReadError::Failed(m))| m)
     }
 
     fn find_source(
@@ -564,14 +808,14 @@ impl SystemInterface for IoInterface {
         // normal search did not find is looked up on `$PATH`, like bash's `source`.
         if self.source_from_path
             && found == original
-            && !does_file_exist(original)
             && !original.contains(is_path_separator)
+            && !self.source_exists(original)
         {
             if let Some(path) = std::env::var_os("PATH") {
                 for dir in std::env::split_paths(&path) {
                     let dir = if dir.as_os_str().is_empty() { PathBuf::from(".") } else { dir };
                     let c = dir.join(original).to_string_lossy().into_owned();
-                    if does_file_exist(&c) {
+                    if self.source_exists(&c) {
                         return c;
                     }
                 }
@@ -586,6 +830,34 @@ impl SystemInterface for IoInterface {
         let rc_result = self.get_rc_config(filename).map(|(p, c)| (p, crate::rcstrict::strip_extras(&c).0));
         let ec_result = get_editor_config(self, filename);
         merge_configs(rc_result, ec_result)
+    }
+}
+
+/// What formatters read reported files through. `--local-sources` does not apply to the
+/// config file of `script`. The checker never uses this, so scripts cannot source that file.
+pub struct ReportInterface<'a> {
+    pub sys: &'a IoInterface,
+    pub script: &'a str,
+}
+
+impl SystemInterface for ReportInterface<'_> {
+    fn read_file(&self, rc_suggests_external: Option<bool>, file: &str) -> Result<String, ErrorMessage> {
+        if !self.sys.may_touch(file) && self.sys.get_config(self.script).is_some_and(|(name, _)| name == file) {
+            return input_file(file).map(|(contents, _)| contents).map_err(|e| show_io_error(file, &e));
+        }
+        self.sys.read_file(rc_suggests_external, file)
+    }
+
+    fn find_source(&self, current: &str, external: Option<bool>, source_paths: &[String], name: &str) -> String {
+        self.sys.find_source(current, external, source_paths, name)
+    }
+
+    fn source_functions(&self) -> Vec<String> {
+        self.sys.source_functions()
+    }
+
+    fn get_config(&self, file: &str) -> Option<(String, String)> {
+        self.sys.get_config(file)
     }
 }
 
@@ -627,6 +899,83 @@ mod tests {
         o.rcfile = rc.map(String::from);
         let files: Vec<String> = files.iter().map(|s| s.to_string()).collect();
         io_interface(&o, &files)
+    }
+
+    #[test]
+    fn stays_inside_refuses_parent_and_git_dirs() {
+        for ok in ["lib.sh", "sub/lib.sh", ".github/x.sh", "git~2/x.sh"] {
+            assert!(stays_inside(Path::new(ok)), "{}", ok);
+        }
+        for bad in ["../x.sh", "sub/../../x.sh", ".git/x.sh", ".GIT/x.sh", "GIT~1/x.sh", "src/.git/x.sh"] {
+            assert!(!stays_inside(Path::new(bad)), "{}", bad);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn relative_to_goes_by_the_text() {
+        let roots = [Path::new(r"C:\SHORT~1\work"), Path::new(r"C:\long name\work")];
+        for (x, want) in
+            [("sub/x.sh", "sub/x.sh"), (r"C:\SHORT~1\work\x.sh", "x.sh"), ("c:/long name/work/sub/x.sh", "sub/x.sh")]
+        {
+            assert_eq!(relative_to(x, &roots), Some(Path::new(want)), "{}", x);
+        }
+        for bad in [
+            r"C:\long name\workshop\x.sh",
+            r"C:\other\x.sh",
+            r"D:\long name\work\x.sh",
+            r"C:\long name\work\x.sh:stream",
+            "C:x.sh",
+            "x.sh:stream",
+            r"\x.sh",
+            r"\\server\share\x.sh",
+            "//server/share/x.sh",
+            r"\\?\C:\long name\work\x.sh",
+            r"\\.\C:\long name\work\x.sh",
+        ] {
+            assert_eq!(relative_to(bad, &roots), None, "{}", bad);
+        }
+        let share = [Path::new(r"\\server\share\work")];
+        assert_eq!(relative_to(r"\\server\share\work/lib\x.sh", &share), Some(Path::new(r"lib\x.sh")));
+        for bad in [r"\\server\share\x.sh", r"\\other\share\work\x.sh", r"\\?\UNC\server\share\work\x.sh", r"\x.sh"] {
+            assert_eq!(relative_to(bad, &share), None, "{}", bad);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn relative_to_goes_by_the_text() {
+        let roots = [Path::new("/work")];
+        for (x, want) in [("lib:v1.sh", "lib:v1.sh"), ("/work/sub/x.sh", "sub/x.sh")] {
+            assert_eq!(relative_to(x, &roots), Some(Path::new(want)), "{}", x);
+        }
+        for bad in ["/workshop/x.sh", "/etc/x.sh"] {
+            assert_eq!(relative_to(bad, &roots), None, "{}", bad);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn equal_ignoring_case_is_strict_about_the_server() {
+        for (a, b) in [(r"c:\WÖRK\x", r"C:\wörk\X"), (r"\\SERVER\Share\WÖRK", r"\\server\share\wörk")] {
+            assert!(equal_ignoring_case(Path::new(a), Path::new(b)), "{} {}", a, b);
+        }
+        for (a, b) in [
+            (r"\\SÖRVER\share\x", r"\\sörver\share\x"),
+            (r"\\server\SHÄRE\x", r"\\server\shäre\x"),
+            (r"D:\wörk", r"C:\wörk"),
+            (r"C:\wörk\x", r"C:\wörk"),
+            (r"C:\work", r"C:\wörk"),
+        ] {
+            assert!(!equal_ignoring_case(Path::new(a), Path::new(b)), "{} {}", a, b);
+        }
+    }
+
+    #[test]
+    fn dash_is_only_standard_input() {
+        assert_eq!(absolute("-"), Path::new("-"));
+        assert_ne!(absolute("./-"), absolute("-"));
+        assert_eq!(absolute("./x.sh"), absolute("x.sh"));
     }
 
     #[test]

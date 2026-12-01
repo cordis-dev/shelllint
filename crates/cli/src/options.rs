@@ -17,6 +17,8 @@ pub struct Options {
     pub source_functions: Vec<String>,
     /// `--source-from-path` (extension): look a bare filename up on `$PATH`.
     pub source_from_path: bool,
+    /// `--local-sources` (extension): only follow sources inside the current folder.
+    pub local_sources: bool,
     pub formatter_options: FormatterOptions,
     #[allow(dead_code)]
     pub min_severity: Severity,
@@ -54,6 +56,7 @@ pub fn default_options() -> Options {
         source_paths: vec![],
         source_functions: vec![],
         source_from_path: false,
+        local_sources: false,
         formatter_options: FormatterOptions { color_option: ColorOption::ColorAuto, ..new_formatter_options() },
         min_severity: Severity::StyleC,
         rcfile: None,
@@ -241,6 +244,7 @@ pub fn options() -> Vec<OptDescr> {
             "Follow calls to these functions (comma separated) like 'source'",
         ),
         o("", &["source-from-path"], No("source-from-path"), "", "Look up a bare sourced filename on $PATH"),
+        o("", &["local-sources"], No("local-sources"), "", "Only follow sources inside the current folder (Windows)"),
         o(
             "",
             &["modern-dialects"],

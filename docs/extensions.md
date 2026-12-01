@@ -177,6 +177,28 @@ directive's line. Codes of optional checks that aren't enabled are never reporte
 **`--source-from-path`** looks up a bare filename in `source foo.sh` on `$PATH`
 when the usual search doesn't find it.
 
+**`--local-sources`** only follows sources inside the current folder, even with
+`-x`. It never follows links or junctions and never enters `.git`, and it
+refuses such a path (SC1091) before accessing it, so a script can't make Windows
+connect to a network server. Leaving out `-x` is not enough to prevent that:
+without `--local-sources`, shelllint still accesses a sourced path to see if it
+is one of the input files. Files given as input are always checked, and a
+script can source them too, unless it reaches them through a different link or
+Windows short name. Search folders outside the current one (from `-P`,
+`source-path=` or `--source-from-path`) are skipped, so SC1091 can say that a
+file in one of them does not exist. Config files are found and read as usual,
+even through links, so the option does not protect against a linked config file.
+A sourced `-` is refused unless `-` is an input. `undefined-command` skips
+`$PATH` folders that are not absolute, but still looks in absolute ones, even
+through links. The option is meant for Windows, where it
+refuses absolute paths that spell the current folder through a different link,
+or with a different short name unless an input file starts the same way. It
+also refuses paths that start with `\\?\`, except input files, so `SCRIPTDIR`
+finds no other files for a script whose own path starts like that. The option also
+works on Linux and macOS, but there it refuses every sourced path that contains
+`..` (unless an input is given with the same path), and absolute paths that
+reach the current folder through a link.
+
 A leading `~`, `$HOME` or `${HOME}` is expanded in `source-path=`, `-P` and
 `# shellcheck source=`. An unannotated `source ~/.bashrc` still gives SC1090.
 

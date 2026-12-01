@@ -485,7 +485,7 @@ fn process_file(
         _ => check_script_owned(sys, spec),
     };
     let result = discover::keep_changed(options, result);
-    format.on_result(&result, sys, out);
+    format.on_result(&result, &sys::ReportInterface { sys, script: filename }, out);
     let findings = tally.record(&result);
     // A malformed EditorConfig (invalid 'root' or 'shellcheck.*' directive)
     // means shellcheck cannot apply the requested configuration.
@@ -664,6 +664,10 @@ fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
         },
         "source-functions" => options.source_functions.extend(split(',', val).into_iter().filter(|s| !s.is_empty())),
         "source-from-path" => options.source_from_path = true,
+        "local-sources" => {
+            options.local_sources = true;
+            options.check_spec.absolute_path_only = true;
+        }
         "modern-dialects" => options.check_spec.optional_checks.push("modern-dialects".to_string()),
         "template" => {
             if val != "jinja" {

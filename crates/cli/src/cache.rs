@@ -28,6 +28,7 @@ use shelllint_core::interface::{
 };
 
 use crate::options::Options;
+use crate::sys::{IoInterface, ReadError};
 
 const MAGIC: &[u8] = b"SHELLLINT-CACHE-1\n";
 
@@ -325,16 +326,9 @@ fn get_dep(r: &mut Reader) -> Option<Dep> {
     })
 }
 
-/// A refusal that comes from the `-x` policy (no file is read), so the same
-/// call gives the same answer for as long as the options do. Any other error
-/// (I/O failure, missing file) is something we cannot verify: do not cache.
-fn is_policy_refusal(msg: &str) -> bool {
-    msg.contains(" was not specified as input")
-}
-
 /// Wraps the real interface and logs what the checker asks it.
 struct Recorder<'a> {
-    inner: &'a dyn SystemInterface,
+    inner: &'a IoInterface,
     log: Mutex<Vec<Dep>>,
     /// Set when an answer was seen that a later run could not verify.
     unverifiable: Mutex<bool>,
@@ -347,16 +341,17 @@ impl SystemInterface for Recorder<'_> {
     }
 
     fn read_file(&self, external: Option<bool>, path: &str) -> Result<String, ErrorMessage> {
-        let res = self.inner.read_file(external, path);
-        let outcome = match &res {
-            Ok(c) => Ok(hash128(c.as_bytes())),
-            Err(m) => {
-                if !is_policy_refusal(m) {
-                    *self.unverifiable.lock().unwrap() = true;
-                }
-                Err(m.clone())
+        let res = match self.inner.try_read(external, path) {
+            Ok(c) => Ok(c),
+            // `verify` can repeat the call to see if the answer is still the same.
+            Err(ReadError::Refused(m)) => Err(m),
+            // Something we cannot verify: do not cache.
+            Err(ReadError::Failed(m)) => {
+                *self.unverifiable.lock().unwrap() = true;
+                Err(m)
             }
         };
+        let outcome = res.as_ref().map(|c| hash128(c.as_bytes())).map_err(Clone::clone);
         self.log.lock().unwrap().push(Dep::Read { external, path: path.to_string(), outcome });
         res
     }
@@ -383,11 +378,11 @@ impl SystemInterface for Recorder<'_> {
 
 /// Ask the live interface every recorded question again; true if all answers
 /// are the recorded ones.
-fn verify(sys: &dyn SystemInterface, deps: &[Dep]) -> bool {
+fn verify(sys: &IoInterface, deps: &[Dep]) -> bool {
     deps.iter().all(|d| match d {
-        Dep::Read { external, path, outcome } => match (sys.read_file(*external, path), outcome) {
+        Dep::Read { external, path, outcome } => match (sys.try_read(*external, path), outcome) {
             (Ok(c), Ok(h)) => hash128(c.as_bytes()) == *h,
-            (Err(m), Err(want)) => is_policy_refusal(&m) && m == *want,
+            (Err(ReadError::Refused(m)), Err(want)) => m == *want,
             _ => false,
         },
         Dep::FindSource { current, external, source_paths, name, found } => {
@@ -485,6 +480,7 @@ fn key_bytes(options: &Options, spec: &CheckSpec) -> Vec<u8> {
         w.str(f);
     }
     w.u8(options.source_from_path as u8);
+    w.u8(options.local_sources as u8);
     // `undefined-command` reads the machine's `$PATH`, and reports nothing without one.
     let path = std::env::var("PATH").ok();
     w.opt_str(path.as_deref());
@@ -572,7 +568,7 @@ fn store(path: &Path, bytes: &[u8]) {
 }
 
 /// `check_script_owned` with a cache in `cache_dir`.
-pub fn check_cached(sys: &dyn SystemInterface, cache_dir: &str, options: &Options, spec: CheckSpec) -> CheckResult {
+pub fn check_cached(sys: &IoInterface, cache_dir: &str, options: &Options, spec: CheckSpec) -> CheckResult {
     let key = key_bytes(options, &spec);
     let path = entry_path(Path::new(cache_dir), &key);
     if let Ok(bytes) = std::fs::read(&path) {

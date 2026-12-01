@@ -188,6 +188,7 @@ fn result_affecting_options_miss() {
         "--strict-env-vars",
         "--source-functions=load",
         "--source-from-path",
+        "--local-sources",
     ] {
         let before = d.entries().len();
         let hit_or_miss = cached(&[extra]);

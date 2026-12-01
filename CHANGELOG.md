@@ -8,6 +8,13 @@ Each release also states which upstream ShellCheck commit it ports.
 
 ## [Unreleased]
 
+### Added
+
+- `--local-sources` only follows sources inside the current folder, without following
+  links, so a script can't make Windows connect to a network server. For the same
+  reason, `undefined-command` then skips `$PATH` folders that are not absolute. See
+  [docs/extensions.md](docs/extensions.md#directives-and-rc-files).
+
 ### Changed
 
 - Checking a script is about 5-8% faster. Tree walks in the analysis no longer allocate
