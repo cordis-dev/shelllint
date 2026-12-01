@@ -281,6 +281,30 @@ fn changed_since_fix_follows_joined_lines() {
 }
 
 #[test]
+fn refused_commands_keep_the_old_report() {
+    let d = repo();
+    put(&d, "a.sh", "#!/bin/sh\ntrue\n");
+    commit_all(&d);
+    for (args, code) in [
+        (&["--changed-since", "--stdin-filename=a.sh", "-"][..], 3),
+        (&["--changed-since=no-such-ref", "a.sh"], 2),
+        (&["--dry-run", "a.sh"], 3),
+        (&["--output=nope:x", "a.sh"], 4),
+        (&["--output=sarif:missing/x.sarif", "a.sh"], 2),
+        (&["--fix", "-"], 2),
+        // These are not refused, but do not write a report.
+        (&["--fix", "--dry-run", "a.sh"], 0),
+        (&["--dump-ast", "a.sh"], 0),
+        (&["--dump-ast", "--output=nope:x", "a.sh"], 4),
+    ] {
+        put(&d, "report.json", "old");
+        let o = run_in(&d, &[&["--output=json:report.json"], args].concat());
+        assert_eq!(o.code, code, "{:?}: {}", args, o.stderr);
+        assert_eq!(fs::read_to_string(d.join("report.json")).unwrap(), "old", "{:?}", args);
+    }
+}
+
+#[test]
 fn changed_since_bad_ref_and_non_repo_and_stdin() {
     let d = repo();
     put(&d, "a.sh", "#!/bin/sh\ntrue\n");
@@ -296,7 +320,9 @@ fn changed_since_bad_ref_and_non_repo_and_stdin() {
     assert_eq!(o.code, 2);
     assert!(o.stderr.contains("not in a git repository"), "{}", o.stderr);
 
-    let o = run_in(&d, &["--changed-since", "-"]);
-    assert_eq!(o.code, 3);
-    assert!(o.stderr.contains("standard input"), "{}", o.stderr);
+    for args in [&["--changed-since", "-"][..], &["--changed-since", "--stdin-filename=a.sh", "-"]] {
+        let o = run_in(&d, args);
+        assert_eq!(o.code, 3, "{:?}", args);
+        assert!(o.stderr.contains("--changed-since cannot be used with standard input"), "{:?}: {}", args, o.stderr);
+    }
 }

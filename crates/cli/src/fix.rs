@@ -36,7 +36,8 @@ pub(crate) fn run_fix(options: &mut Options, formatter: Box<dyn Formatter>, file
             targets.push(file.clone());
         }
     }
-    if targets.is_empty() {
+    // Without any files, go on and write an empty report.
+    if targets.is_empty() && !files.is_empty() {
         return status;
     }
 

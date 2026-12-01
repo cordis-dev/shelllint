@@ -221,19 +221,17 @@ fn process(flags: &[Flag], files: &[String]) -> Result<Status, Status> {
 
     let format = get_option(flags, "format").unwrap_or("tty");
     let mut formatter = new_formatter(format, &options)?;
-    if !options.outputs.is_empty() {
-        formatter = tee_outputs(formatter, &options)?;
-    }
+    let output_formatters: Vec<_> =
+        options.outputs.iter().map(|(format, _)| new_formatter(format, &options)).collect::<Result<_, _>>()?;
 
     if options.dry_run && !options.fix {
         print_err("--dry-run only works together with --fix.");
         return Err(Status::SyntaxFailure);
     }
-    if options.dump_ast {
-        return Ok(dump_ast::run(&options, &all_files));
-    }
-    if let Some(rev) = get_option(flags, "changed-since") {
-        if all_files.iter().any(|f| f == "-") {
+    // `--dump-ast` also ignores `--changed-since`.
+    if let Some(rev) = get_option(flags, "changed-since").filter(|_| !options.dump_ast) {
+        // `--stdin-filename` has already replaced the `-`.
+        if options.stdin_filename.is_some() || all_files.iter().any(|f| f == "-") {
             print_err("--changed-since cannot be used with standard input ('-').");
             return Err(Status::SyntaxFailure);
         }
@@ -244,6 +242,17 @@ fn process(flags: &[Flag], files: &[String]) -> Result<Status, Status> {
                 return Err(Status::RuntimeException);
             }
         }
+    }
+    // This empties the files, so it comes after everything that can refuse the command, and
+    // is skipped when no report is written: `--fix` skips standard input, and `--dry-run`
+    // only prints the diff.
+    let only_stdin = !all_files.is_empty() && all_files.iter().all(|f| f == "-");
+    let no_report = options.dump_ast || (options.fix && (options.dry_run || only_stdin));
+    if !options.outputs.is_empty() && !no_report {
+        formatter = tee_outputs(formatter, output_formatters, &options)?;
+    }
+    if options.dump_ast {
+        return Ok(dump_ast::run(&options, &all_files));
     }
     if options.fix {
         // `--fix` skips standard input, so a file with this name is read from disk.
@@ -293,20 +302,27 @@ struct Tee {
 
 /// Opens (creates) every `--output` file before anything is checked, so an
 /// unwritable path fails up front instead of after a report went to stdout.
-fn tee_outputs(primary: Box<dyn Formatter>, options: &Options) -> Result<Box<dyn Formatter>, Status> {
+/// `formatters` are those of `options.outputs`, in the same order.
+fn tee_outputs(
+    primary: Box<dyn Formatter>,
+    formatters: Vec<Box<dyn Formatter>>,
+    options: &Options,
+) -> Result<Box<dyn Formatter>, Status> {
+    let failed = |path: &str, e: std::io::Error| {
+        print_err(&format!("Could not write output file: {}: {}", path, sys::show_io_error_in("openFile", path, &e)));
+        Status::RuntimeException
+    };
     let mut outputs = vec![];
-    for (format, path) in &options.outputs {
-        let formatter = new_formatter(format, options)?;
-        match std::fs::File::create(path) {
-            Ok(file) => outputs.push(OutputFile { format: formatter, path: path.clone(), file, buf: vec![] }),
-            Err(e) => {
-                print_err(&format!(
-                    "Could not write output file: {}: {}",
-                    path,
-                    sys::show_io_error_in("openFile", path, &e)
-                ));
-                return Err(Status::RuntimeException);
-            }
+    for (format, (_, path)) in formatters.into_iter().zip(&options.outputs) {
+        let file = std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(path);
+        let file = file.map_err(|e| failed(path, e))?;
+        outputs.push(OutputFile { format, path: path.clone(), file, buf: vec![] });
+    }
+    // Only now, so that a file that can't be opened does not empty the files before it.
+    for o in &outputs {
+        // `set_len` fails on pipes and devices such as `/dev/stdout`.
+        if o.file.metadata().is_ok_and(|m| m.is_file()) {
+            o.file.set_len(0).map_err(|e| failed(&o.path, e))?;
         }
     }
     Ok(Box::new(Tee { primary, outputs }))

@@ -20,6 +20,9 @@ Each release also states which upstream ShellCheck commit it ports.
 
 - `undefined-command` on Windows no longer looks up names that start with a drive or
   contain `\`, which could access any path.
+- `--changed-since` is now also refused for standard input when `--stdin-filename` is
+  used. It compared the script with the changes to the file on disk, which could hide
+  every finding.
 - `--fix` no longer applies fixes for standard input to a file that has the same name
   as `--stdin-filename`. With `--dump-ast`, which ignores `--fix`, the script now gets
   that name.
@@ -32,6 +35,11 @@ Each release also states which upstream ShellCheck commit it ports.
 - `--fix` now follows `--fallback-shell`, `--infer-shell-from-name`,
   `--skip-unsupported-shebang` and `--strict-rc` when it changes files. It could change
   files that the check skips or refuses, or fix them for another shell.
+- A command that is refused because of `--changed-since`, `--dry-run` or an unknown
+  `--output` format no longer empties existing `--output` files. The same goes for an
+  `--output` file that can't be opened, and for commands that write no report:
+  `--dump-ast`, `--fix --dry-run` and `--fix` with only standard input. `--fix` with an
+  empty list of files now writes an empty report.
 - zsh: a long line of commands no longer rescans the rest of the line for `()` at every
   command, and a word with many `}` is no longer rescanned per brace. Output is
   unchanged (567 of 567 oh-my-zsh files give the same report). On 40k commands on one

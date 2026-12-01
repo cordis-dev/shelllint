@@ -326,6 +326,20 @@ fn output_works_on_a_clean_run_and_keeps_exit_code() {
     assert_eq!(json(&std::fs::read_to_string(&p).unwrap())["version"], "2.1.0");
 }
 
+#[test]
+fn output_replaces_a_longer_report() {
+    let d = tmpdir();
+    let f = write(&d.join("ok.sh"), CLEAN);
+    let no_files = format!("--files-from={}", write(&d.join("list"), ""));
+    // Without any files, `--fix` also writes an empty report.
+    for args in [&[f.as_str()][..], &["--fix", &no_files]] {
+        let p = write(&d.join("r.json"), &"old".repeat(100));
+        let o = run(&[&[format!("--output=json:{}", p).as_str()], args].concat(), "");
+        assert_eq!(o.code, 0, "{:?}: {}", args, o.stderr);
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "[]\n", "{:?}", args);
+    }
+}
+
 // Windows filenames can't contain a colon.
 #[cfg(unix)]
 #[test]

@@ -44,7 +44,9 @@ git show HEAD:deploy/run.sh | shelllint --stdin-filename=deploy/run.sh -
 
 **`--output=FORMAT:PATH`** (repeatable) also writes a report in FORMAT to PATH.
 Scripts are checked once however many outputs there are. If a file can't be
-created or written, shelllint prints an error and exits 2.
+created or written, shelllint prints an error and exits 2. `--dump-ast`,
+`--fix --dry-run` and `--fix` with only standard input write no report and leave
+existing files as they are.
 
 **`--tab-width=N`** expands tabs to N-column stops in the `tty` source echo and
 moves the carets to match.
