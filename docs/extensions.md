@@ -71,11 +71,13 @@ source <(shelllint --completions=bash)
 ```
 
 **`--cache-dir=PATH`** reuses results for unchanged files. An entry is reused
-only if shelllint, the file's bytes, every option that affects results, the rc
-file in effect and every file followed through `source` are unchanged. Output is
-identical to an uncached run. Standard input and `--fix` bypass the cache.
-`undefined-command` results are tied to the value of `$PATH`, so installing a
-command without changing `$PATH` won't refresh them.
+only if shelllint, the file's bytes, every option that affects results, the home
+directory, the rc file in effect and every file followed through `source` are
+unchanged. Output is identical to an uncached run. Standard input (also with
+`--stdin-filename`) and `--fix` bypass the cache.
+`undefined-command` results are tied to the value of `$PATH` (and to the current
+folder, if `$PATH` has relative entries), so installing a command without
+changing `$PATH` won't refresh them.
 
 ## Templates
 

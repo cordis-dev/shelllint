@@ -34,23 +34,30 @@ impl Drop for TempDir {
     }
 }
 
-fn run_in(dir: &Path, args: &[&str], path: Option<&Path>) -> Out {
+/// The program in `dir`, without the options and config files of the user running the tests.
+fn command(dir: &Path, args: &[&str]) -> Command {
+    let none = dir.join("nohome");
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_shelllint"));
-    cmd.args(args)
-        .current_dir(dir)
-        .env_remove("SHELLCHECK_OPTS")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    if let Some(p) = path {
-        cmd.env("PATH", p);
-    }
+    cmd.args(args).current_dir(dir).env_remove("SHELLCHECK_OPTS").stdin(Stdio::null());
+    cmd.env("HOME", &none).env("APPDATA", &none).env("XDG_CONFIG_HOME", &none);
+    cmd
+}
+
+fn output(cmd: &mut Command) -> Out {
     let o = cmd.output().unwrap();
     Out {
         code: o.status.code().unwrap_or(-1),
         stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
         stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
     }
+}
+
+fn run_in(dir: &Path, args: &[&str], path: Option<&Path>) -> Out {
+    let mut cmd = command(dir, args);
+    if let Some(p) = path {
+        cmd.env("PATH", p);
+    }
+    output(&mut cmd)
 }
 
 const WRAPPER: &str = "#!/bin/bash\nload lib.sh\necho \"$foo\"\n";
@@ -143,6 +150,69 @@ fn source_from_path_only_for_bare_names_and_after_normal_search() {
     let o = run_in(&work, &["-x", "--source-from-path", "-f", "gcc", "main2.sh"], Some(&bin));
     assert!(o.stdout.contains("foo is referenced but not assigned"), "{}", o.stdout);
     assert!(!o.stdout.contains("bar is referenced"), "{}", o.stdout);
+}
+
+#[test]
+fn cache_depends_on_the_home_directory() {
+    let d = TempDir::new("cache-home");
+    d.write("h1/lib/l.sh", "foo=1\n");
+    d.write("h2/lib/l.sh", "bar=1\n");
+    d.write("main.sh", "#!/bin/bash\n# shellcheck source-path=~/lib\n. l.sh\necho \"$foo\"\n");
+    for (home, code) in [("h1", 0), ("h2", 1), ("h1", 0)] {
+        let mut cmd = command(&d.0, &["--norc", "-x", "--cache-dir=c", "-f", "gcc", "main.sh"]);
+        let o = output(cmd.env(if cfg!(windows) { "USERPROFILE" } else { "HOME" }, d.0.join(home)));
+        assert_eq!(o.code, code, "{}: {}{}", home, o.stdout, o.stderr);
+    }
+}
+
+#[test]
+fn cache_tells_an_empty_path_from_an_unset_one() {
+    let d = TempDir::new("cache-path");
+    d.write("main.sh", "#!/bin/bash\nnosuchtool_a\n");
+    for (path, code) in [(None, 0), (Some(""), 1), (None, 0)] {
+        let mut cmd = command(&d.0, &["--norc", "--enable=undefined-command", "--cache-dir=c", "-f", "gcc", "main.sh"]);
+        cmd.env_remove("PATH");
+        if let Some(p) = path {
+            cmd.env("PATH", p);
+        }
+        let o = output(&mut cmd);
+        assert_eq!(o.code, code, "{:?}: {}{}", path, o.stdout, o.stderr);
+    }
+}
+
+/// `undefined-command` looks up relative `$PATH` entries from the current folder.
+#[test]
+fn cache_depends_on_the_current_folder_if_path_does() {
+    let d = TempDir::new("cache-relative-path");
+    for dir in ["a", "b"] {
+        d.write(
+            &format!("{dir}/main.sh"),
+            "#!/bin/bash
+localtool
+",
+        );
+    }
+    d.write("a/bin/localtool", "");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(d.0.join("a/bin/localtool"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    for (dir, code) in [("a", 0), ("b", 1), ("a", 0)] {
+        let args = ["--norc", "--enable=undefined-command", "--cache-dir=../c", "-f", "gcc", "main.sh"];
+        let o = run_in(&d.0.join(dir), &args, Some(Path::new("bin")));
+        assert_eq!(o.code, code, "{}: {}{}", dir, o.stdout, o.stderr);
+    }
+}
+
+#[test]
+fn source_functions_flag_works_with_the_cache() {
+    let d = wrapper_dir("cache");
+    for _ in 0..2 {
+        let args = ["--norc", "-x", "--source-functions=load", "--cache-dir=c", "-f", "gcc", "main.sh"];
+        let o = run_in(&d.0, &args, None);
+        assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    }
 }
 
 #[test]

@@ -479,8 +479,9 @@ fn process_file(
         Ok(spec) => spec,
         Err(status) => return (status, 0),
     };
+    let is_stdin = filename == "-" || options.stdin_filename.as_deref() == Some(filename);
     let result = match &options.cache_dir {
-        Some(dir) if filename != "-" => cache::check_cached(sys, dir, options, spec),
+        Some(dir) if !is_stdin && !options.fix => cache::check_cached(sys, dir, options, spec),
         _ => check_script_owned(sys, spec),
     };
     let result = discover::keep_changed(options, result);

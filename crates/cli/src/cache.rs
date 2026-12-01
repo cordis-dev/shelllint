@@ -21,6 +21,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use shelllint_checker::check_script_owned;
 use shelllint_core::data::SHELLCHECK_VERSION;
+use shelllint_core::extras::HOME_VAR;
 use shelllint_core::interface::{
     CheckResult, CheckSpec, Comment, ErrorMessage, Fix, InsertionPoint, Position, PositionedComment, Replacement,
     Severity, Shell, SystemInterface,
@@ -60,9 +61,12 @@ impl Writer {
     fn u128(&mut self, n: u128) {
         self.0.extend_from_slice(&n.to_le_bytes());
     }
+    fn bytes(&mut self, b: &[u8]) {
+        self.u64(b.len() as u64);
+        self.0.extend_from_slice(b);
+    }
     fn str(&mut self, s: &str) {
-        self.u64(s.len() as u64);
-        self.0.extend_from_slice(s.as_bytes());
+        self.bytes(s.as_bytes());
     }
     fn opt_bool(&mut self, b: Option<bool>) {
         self.u8(match b {
@@ -70,6 +74,12 @@ impl Writer {
             Some(false) => 1,
             Some(true) => 2,
         });
+    }
+    fn opt_str(&mut self, s: Option<&str>) {
+        self.u8(s.is_some() as u8);
+        if let Some(s) = s {
+            self.str(s);
+        }
     }
 }
 
@@ -331,6 +341,11 @@ struct Recorder<'a> {
 }
 
 impl SystemInterface for Recorder<'_> {
+    // Not logged: these come from the options, which are part of the key.
+    fn source_functions(&self) -> Vec<String> {
+        self.inner.source_functions()
+    }
+
     fn read_file(&self, external: Option<bool>, path: &str) -> Result<String, ErrorMessage> {
         let res = self.inner.read_file(external, path);
         let outcome = match &res {
@@ -470,20 +485,27 @@ fn key_bytes(options: &Options, spec: &CheckSpec) -> Vec<u8> {
         w.str(f);
     }
     w.u8(options.source_from_path as u8);
-    // `undefined-command` reads the machine's `$PATH`.
-    w.str(&std::env::var("PATH").unwrap_or_default());
+    // `undefined-command` reads the machine's `$PATH`, and reports nothing without one.
+    let path = std::env::var("PATH").ok();
+    w.opt_str(path.as_deref());
+    // Some `$PATH` entries depend on the current folder, or on Windows on the current folder
+    // of another drive (`C:bin`). This does not look at whether the check is on, because an
+    // rc file or a directive can turn it on later.
+    for dir in path.iter().flat_map(std::env::split_paths).filter(|d| !d.is_absolute()) {
+        // `absolute` fails on an empty path, so start from `.`. Joining keeps a drive or root.
+        let full = std::path::absolute(Path::new(".").join(dir)).unwrap_or_default();
+        // Not as text: that would make different folders with invalid UTF-8 look the same.
+        w.bytes(full.as_os_str().as_encoded_bytes());
+    }
+    // A leading `~` or `$HOME` in source paths is expanded before the recorded calls.
+    // Unset and empty both mean no expansion.
+    w.str(&std::env::var(HOME_VAR).unwrap_or_default());
     w.u8(options.external_sources as u8);
     w.u64(options.source_paths.len() as u64);
     for p in &options.source_paths {
         w.str(p);
     }
-    match &options.rcfile {
-        None => w.u8(0),
-        Some(f) => {
-            w.u8(1);
-            w.str(f);
-        }
-    }
+    w.opt_str(options.rcfile.as_deref());
     w.0
 }
 

@@ -272,6 +272,18 @@ fn stdin_filename_directory_supplies_shellcheckrc_and_editorconfig() {
     assert!(o.stdout.contains("SC2148"), "{}", o.stdout);
 }
 
+#[test]
+fn stdin_filename_bypasses_the_cache() {
+    let d = tmpdir();
+    let f = write(&d.join("a.sh"), CLEAN);
+    let o = run_in(Some(&d), &["--norc", "--cache-dir=c", "--stdin-filename=a.sh", "-"], CLEAN);
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    assert!(!d.join("c").exists());
+    let o = run_in(Some(&d), &["--norc", "--cache-dir=c", &f], "");
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    assert!(d.join("c").exists());
+}
+
 /// `--dump-ast` ignores `--fix`, so `--fix` must not change which file is dumped.
 #[test]
 fn stdin_filename_names_the_dumped_script_with_fix() {

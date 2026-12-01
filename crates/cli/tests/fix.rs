@@ -318,3 +318,12 @@ fn stdin_filename_does_not_replace_a_file_to_fix() {
     assert_eq!(d.read("a.sh"), "#!/bin/sh\necho disk \"$1\"\n", "{}{}", o.stdout, o.stderr);
     assert!(!(o.stdout + &o.stderr).contains("handle is closed"));
 }
+
+#[test]
+fn fix_bypasses_the_cache() {
+    let d = TempDir::new("cache");
+    d.write("a.sh", "#!/bin/sh\necho $1\n");
+    let o = run_in(&d.0, &["--norc", "--fix", "--cache-dir=c", "a.sh"], "");
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    assert!(!d.0.join("c").exists());
+}

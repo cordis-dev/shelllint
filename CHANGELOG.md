@@ -20,9 +20,15 @@ Each release also states which upstream ShellCheck commit it ports.
 
 - `undefined-command` on Windows no longer looks up names that start with a drive or
   contain `\`, which could access any path.
+- `--cache-dir` no longer ignores `--source-functions`, and no longer reuses a result
+  from another home directory when a source path starts with `~` or `$HOME`. It also
+  tells an empty `PATH` from an unset one, and no longer reuses a result from another
+  folder when `PATH` has relative entries. Both matter to `undefined-command`.
 - `--changed-since` is now also refused for standard input when `--stdin-filename` is
   used. It compared the script with the changes to the file on disk, which could hide
   every finding.
+- `--cache-dir` no longer stores results for standard input when `--stdin-filename` is
+  used, and the last check of `--fix` no longer uses the cache.
 - `--fix` no longer applies fixes for standard input to a file that has the same name
   as `--stdin-filename`. With `--dump-ast`, which ignores `--fix`, the script now gets
   that name.
