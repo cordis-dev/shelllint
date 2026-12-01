@@ -151,6 +151,9 @@ pub struct CheckSpec {
     pub strict_env_vars: Option<bool>,
     /// Not in upstream: `--bash-version`. Warn about bash features newer than this release.
     pub bash_version: Option<BashVersion>,
+    /// Not in upstream: `undefined-command` skips `$PATH` folders that are not absolute.
+    /// They depend on the current folder, where a link could lead to a network server.
+    pub absolute_path_only: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -182,6 +185,7 @@ pub fn empty_check_spec() -> CheckSpec {
         safe_vars: vec![],
         strict_env_vars: None,
         bash_version: None,
+        absolute_path_only: false,
     }
 }
 
@@ -242,6 +246,7 @@ pub struct AnalysisSpec {
     pub safe_vars: Vec<String>,
     pub strict_env_vars: Option<bool>,
     pub bash_version: Option<BashVersion>,
+    pub absolute_path_only: bool,
 }
 
 pub fn new_analysis_spec() -> AnalysisSpec {
@@ -256,6 +261,7 @@ pub fn new_analysis_spec() -> AnalysisSpec {
         safe_vars: vec![],
         strict_env_vars: None,
         bash_version: None,
+        absolute_path_only: false,
     }
 }
 

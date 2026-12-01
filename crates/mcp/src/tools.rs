@@ -281,6 +281,7 @@ fn lint(script: &str, filename: &str, is_file: bool, opts: &LintOptions) -> Vec<
         excluded_warnings: opts.exclude.clone(),
         min_severity: opts.min_severity,
         optional_checks: opts.enable.clone(),
+        absolute_path_only: true,
         ..empty_check_spec()
     };
     let inputs: &[&str] = if is_file { &[filename] } else { &[] };

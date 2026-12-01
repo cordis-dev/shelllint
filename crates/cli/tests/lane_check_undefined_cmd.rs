@@ -29,6 +29,10 @@ fn lint(path: &std::path::Path, args: &[&str], script: &str) -> (i32, String) {
         .args(["-f", "gcc", "-"])
         .env_remove("SHELLCHECK_OPTS")
         .env("PATH", path)
+        // Without the config files of the user running the tests.
+        .env("HOME", path.join("none"))
+        .env("APPDATA", path.join("none"))
+        .env("XDG_CONFIG_HOME", path.join("none"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -108,4 +112,14 @@ fn listed_with_description_mentioning_machine() {
     let out = String::from_utf8_lossy(&o.stdout);
     assert!(out.contains("name:    undefined-command"), "{out}");
     assert!(out.contains("depends on the machine"), "{out}");
+}
+
+/// Joining such a name to a `$PATH` directory would drop the directory.
+#[cfg(windows)]
+#[test]
+fn windows_paths_are_not_looked_up() {
+    let dir = path_dir("winpaths", &[]);
+    let script = "#!/bin/bash\n'C:\\nonexistent\\x'\n'C:x'\n'\\nonexistent\\x'\n";
+    let (_, out) = lint(&dir, &["--enable=undefined-command"], script);
+    assert!(sc9004(&out).is_empty(), "{out}");
 }

@@ -171,6 +171,8 @@ pub struct Params<'a> {
     pub strict_env_vars: bool,
     /// Not in upstream: `--bash-version` / `bash-version=`. Warn about bash features newer than this.
     pub bash_version: Option<shelllint_core::interface::BashVersion>,
+    /// Not in upstream: see `CheckSpec::absolute_path_only`.
+    pub absolute_path_only: bool,
     /// DIVERGENCE: the zsh option-state map behind [`Params::zsh_option`].
     /// Built only when the shell is zsh; `None` for every other shell.
     pub zsh_options: Option<std::rc::Rc<crate::zsh_options::ZshOptionMap>>,
@@ -540,6 +542,7 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
             .or_else(|| shelllint_core::astlib::get_strict_env_vars_directive(ast, root))
             .unwrap_or(false),
         bash_version: spec.bash_version.or_else(|| shelllint_core::astlib::get_bash_version_directive(ast, root)),
+        absolute_path_only: spec.absolute_path_only,
         zsh_options: (shell_type == Shell::Zsh).then(|| std::rc::Rc::new(crate::zsh_options::build(ast, root))),
         tree_cache: Default::default(),
     };

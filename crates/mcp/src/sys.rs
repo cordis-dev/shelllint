@@ -11,23 +11,33 @@ use shelllint_checker::filepath::{drop_drive, drop_file_name, is_path_separator,
 use shelllint_core::interface::{ErrorMessage, SystemInterface};
 
 pub struct McpSystem {
-    /// Canonical paths of the inputs (the `check_file` path; none for `check_script`).
-    inputs: Vec<String>,
+    /// The inputs (the `check_file` path; none for `check_script`), each as an absolute
+    /// and as a canonical path.
+    inputs: Vec<PathBuf>,
 }
 
 impl McpSystem {
     pub fn new(inputs: &[&str]) -> McpSystem {
-        McpSystem { inputs: inputs.iter().map(|f| normalize(f)).collect() }
+        McpSystem { inputs: inputs.iter().flat_map(|f| [absolute(f), canonical(f)]).collect() }
     }
 
+    // DIVERGENCE: the CLI compares canonical paths, but canonicalizing `x` accesses it. On
+    // Windows, a script could use that to make us connect to a network server. So an input
+    // that a script spells differently (through a link, for example) may not count here.
     fn allowable(&self, external: Option<bool>, x: &str) -> bool {
         // The CLI's `external_sources` option is off: only the rc could turn it on.
-        external.unwrap_or(false) || self.inputs.contains(&normalize(x))
+        external.unwrap_or(false) || self.inputs.contains(&absolute(x))
     }
 }
 
-fn normalize(x: &str) -> String {
-    std::fs::canonicalize(x).map(|p| strip_verbatim(&p.to_string_lossy())).unwrap_or_else(|_| x.to_string())
+/// `x` as an absolute path, worked out from its text without accessing it.
+fn absolute(x: &str) -> PathBuf {
+    std::path::absolute(x).unwrap_or_else(|_| PathBuf::from(x))
+}
+
+/// Only for inputs: this accesses `x`.
+fn canonical(x: &str) -> PathBuf {
+    std::fs::canonicalize(x).map(|p| strip_verbatim(&p.to_string_lossy()).into()).unwrap_or_else(|_| absolute(x))
 }
 
 /// Haskell `show` of the IOException `openBinaryFile` raises.
@@ -92,6 +102,21 @@ impl SystemInterface for McpSystem {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_input_is_allowed() {
+        let sys = McpSystem::new(&["Cargo.toml"]);
+        let real = canonical("Cargo.toml");
+        for x in ["Cargo.toml", "./Cargo.toml", real.to_str().unwrap()] {
+            assert!(sys.allowable(None, x), "{x}");
+            assert!(!McpSystem::new(&[]).allowable(None, x), "{x}");
+        }
+        assert!(!sys.allowable(None, "src/sys.rs"));
+        // Only comparing canonical paths, which accesses them, would show that this is the
+        // input: the text of a `\\?\` path differs.
+        #[cfg(windows)]
+        assert!(!sys.allowable(None, std::fs::canonicalize("Cargo.toml").unwrap().to_str().unwrap()));
+    }
 
     #[test]
     fn non_inputs_get_the_cli_message() {

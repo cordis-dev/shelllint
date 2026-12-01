@@ -7,6 +7,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::path::{Component, Path, is_separator};
 
 use shelllint_analyzer::analyzerlib::{Params, make_comment};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, StaticCheckDescription};
@@ -44,8 +45,9 @@ const BUILTINS: &[&str] = &[
 ];
 
 thread_local! {
-    /// `$PATH` as last seen, with the answer of every lookup made under it.
-    static PATH_CACHE: RefCell<Option<(String, HashMap<String, bool>)>> = const { RefCell::new(None) };
+    /// `$PATH` and `absolute_only` as last seen, with the answer of every lookup made
+    /// under them.
+    static PATH_CACHE: RefCell<Option<(String, bool, HashMap<String, bool>)>> = const { RefCell::new(None) };
 }
 
 fn is_executable_file(p: &std::path::Path) -> bool {
@@ -61,20 +63,21 @@ fn is_executable_file(p: &std::path::Path) -> bool {
     }
 }
 
-/// Is `name` an executable file in one of the directories of `path`? Each
-/// answer is cached for as long as `path` stays the same, so a name costs at
-/// most one `stat` per `$PATH` entry, once per run.
-fn found_on_path(path: &str, name: &str) -> bool {
+/// Is `name` an executable file in one of the directories of `path` (with
+/// `absolute_only`, only the absolute ones)? Each answer is cached for as long
+/// as both stay the same, so a name costs at most one `stat` per `$PATH` entry,
+/// once per run.
+fn found_on_path(path: &str, absolute_only: bool, name: &str) -> bool {
     PATH_CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if cache.as_ref().is_none_or(|(p, _)| p != path) {
-            *cache = Some((path.to_string(), HashMap::new()));
+        if cache.as_ref().is_none_or(|(p, a, _)| p != path || *a != absolute_only) {
+            *cache = Some((path.to_string(), absolute_only, HashMap::new()));
         }
-        let (_, map) = cache.as_mut().unwrap();
+        let (_, _, map) = cache.as_mut().unwrap();
         if let Some(&found) = map.get(name) {
             return found;
         }
-        let found = std::env::split_paths(path).any(|dir| {
+        let found = std::env::split_paths(path).filter(|dir| !absolute_only || dir.is_absolute()).any(|dir| {
             // An empty `$PATH` entry means the current directory.
             let dir = if dir.as_os_str().is_empty() { std::path::PathBuf::from(".") } else { dir };
             is_executable_file(&dir.join(name))
@@ -117,13 +120,16 @@ fn check_undefined_command(p: &Params<'_>, root: Id) -> Vec<TokenComment> {
     }, root);
     for cmd in cmds {
         let (Some(name), tok) = get_command_name_and_token(ast, false, cmd) else { continue };
-        if name.is_empty() || name.contains('/') || name.starts_with('~') {
+        // On Windows, joining a name with a drive or a leading `\` drops the `$PATH`
+        // directory, so a script could make us access any path, even on a server.
+        let has_drive = matches!(Path::new(&name).components().next(), Some(Component::Prefix(_)));
+        if name.is_empty() || name.contains(is_separator) || has_drive || name.starts_with('~') {
             continue;
         }
         if BUILTINS.contains(&name.as_str()) || defined.contains(&name) || aliases.contains(&name) {
             continue;
         }
-        if !seen.insert(name.clone()) || found_on_path(&path, &name) {
+        if !seen.insert(name.clone()) || found_on_path(&path, p.absolute_path_only, &name) {
             continue;
         }
         comments.push(make_comment(

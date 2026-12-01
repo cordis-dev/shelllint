@@ -18,6 +18,12 @@ Each release also states which upstream ShellCheck commit it ports.
 
 ### Fixed
 
+- `undefined-command` on Windows no longer looks up names that start with a drive or
+  contain `\`, which could access any path.
+- The MCP server no longer accesses the files that a script sources, so a script can't
+  make Windows connect to a network server. A script that sources itself under another
+  spelling, such as through a link, now gets SC1091. For the same reason,
+  `undefined-command` skips `$PATH` folders that are not absolute there.
 - zsh: a long line of commands no longer rescans the rest of the line for `()` at every
   command, and a word with many `}` is no longer rescanned per brace. Output is
   unchanged (567 of 567 oh-my-zsh files give the same report). On 40k commands on one

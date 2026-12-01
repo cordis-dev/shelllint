@@ -356,6 +356,7 @@ fn collect_messages(
             safe_vars: spec.safe_vars.clone(),
             strict_env_vars: spec.strict_env_vars,
             bash_version: spec.bash_version,
+            absolute_path_only: spec.absolute_path_only,
             optional_checks,
             ..new_analysis_spec()
         }
