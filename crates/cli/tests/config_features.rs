@@ -53,6 +53,7 @@ impl Dir {
             .env_remove("SHELLCHECK_OPTS")
             .env_remove("HOME")
             .env_remove("USERPROFILE")
+            .env("APPDATA", self.0.join("appdata"))
             .env("XDG_CONFIG_HOME", self.0.join("xdg"))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

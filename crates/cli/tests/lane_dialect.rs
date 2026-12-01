@@ -5,9 +5,14 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn run(args: &[&str], stdin: &str) -> (i32, String) {
+    // Without the config files of the user running the tests.
+    let none = std::env::temp_dir().join("shelllint-dialect-no-user-config");
     let mut child = Command::new(env!("CARGO_BIN_EXE_shelllint"))
         .args(args)
         .env_remove("SHELLCHECK_OPTS")
+        .env("HOME", &none)
+        .env("APPDATA", &none)
+        .env("XDG_CONFIG_HOME", &none)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

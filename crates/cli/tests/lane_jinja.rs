@@ -18,6 +18,10 @@ fn run(args: &[&str], cwd: &PathBuf) -> (i32, String) {
         .args(args)
         .current_dir(cwd)
         .env_remove("SHELLCHECK_OPTS")
+        // Without the config files of the user running the tests.
+        .env("HOME", cwd.join("none"))
+        .env("APPDATA", cwd.join("none"))
+        .env("XDG_CONFIG_HOME", cwd.join("none"))
         .output()
         .unwrap();
     (o.status.code().unwrap(), String::from_utf8_lossy(&o.stdout).into_owned())

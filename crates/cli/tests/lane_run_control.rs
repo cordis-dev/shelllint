@@ -35,6 +35,10 @@ fn run_in(d: &TempDir, args: &[&str]) -> Out {
         .args(args)
         .current_dir(&d.0)
         .env_remove("SHELLCHECK_OPTS")
+        // Without the config files of the user running the tests.
+        .env("HOME", d.0.join("none"))
+        .env("APPDATA", d.0.join("none"))
+        .env("XDG_CONFIG_HOME", d.0.join("none"))
         .stdin(Stdio::null())
         .output()
         .unwrap();

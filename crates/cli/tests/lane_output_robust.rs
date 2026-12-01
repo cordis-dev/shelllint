@@ -9,9 +9,17 @@ struct Out {
     stderr: String,
 }
 
-fn run(args: &[&str], env: &[(&str, &str)]) -> Out {
+/// The program, without the options and config files of the user running the tests.
+fn command() -> Command {
+    let none = std::env::temp_dir().join("shelllint-output-no-user-config");
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_shelllint"));
-    cmd.args(args).env_remove("SHELLCHECK_OPTS").stdin(Stdio::null());
+    cmd.env_remove("SHELLCHECK_OPTS").env("HOME", &none).env("APPDATA", &none).env("XDG_CONFIG_HOME", &none);
+    cmd
+}
+
+fn run(args: &[&str], env: &[(&str, &str)]) -> Out {
+    let mut cmd = command();
+    cmd.args(args).stdin(Stdio::null());
     for (k, v) in env {
         cmd.env(k, v);
     }
@@ -97,7 +105,7 @@ fn tab_width_rejects_bad_values() {
 fn closed_stdout_is_quiet() {
     let f = tmpfile("pipe.sh", "echo $x $y\n".repeat(5000).as_bytes());
     for fmt in ["tty", "gcc", "json", "diff"] {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_shelllint"))
+        let mut child = command()
             .args(["-f", fmt, &f, &f])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

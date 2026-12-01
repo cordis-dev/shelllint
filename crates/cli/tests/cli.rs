@@ -11,9 +11,17 @@ struct Out {
     stderr: String,
 }
 
-fn run_with(args: &[&str], stdin: &str, env: &[(&str, &str)]) -> Out {
+/// The program, without the options and config files of the user running the tests.
+fn command() -> Command {
+    let none = std::env::temp_dir().join("shelllint-cli-no-user-config");
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_shelllint"));
-    cmd.args(args).env_remove("SHELLCHECK_OPTS").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.env_remove("SHELLCHECK_OPTS").env("HOME", &none).env("APPDATA", &none).env("XDG_CONFIG_HOME", &none);
+    cmd
+}
+
+fn run_with(args: &[&str], stdin: &str, env: &[(&str, &str)]) -> Out {
+    let mut cmd = command();
+    cmd.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     for (k, v) in env {
         cmd.env(k, v);
     }
@@ -29,18 +37,7 @@ fn run_with(args: &[&str], stdin: &str, env: &[(&str, &str)]) -> Out {
 
 /// Run with `dir` as the working directory and no stdin.
 fn run_in(dir: &std::path::Path, args: &[&str]) -> Out {
-    let o = Command::new(env!("CARGO_BIN_EXE_shelllint"))
-        .args(args)
-        .current_dir(dir)
-        .env_remove("SHELLCHECK_OPTS")
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
-    Out {
-        code: o.status.code().unwrap_or(-1),
-        stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
-    }
+    run_in_env(dir, args, &[])
 }
 
 /// `getProgName`, which keeps the `.exe` on Windows.
@@ -567,8 +564,8 @@ fn list_optional_is_checker_optional_checks() {
 
 /// Like `run_in`, with extra environment variables.
 fn run_in_env(dir: &std::path::Path, args: &[&str], env: &[(&str, &str)]) -> Out {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_shelllint"));
-    cmd.args(args).current_dir(dir).env_remove("SHELLCHECK_OPTS").stdin(Stdio::null());
+    let mut cmd = command();
+    cmd.args(args).current_dir(dir).stdin(Stdio::null());
     for (k, v) in env {
         cmd.env(k, v);
     }

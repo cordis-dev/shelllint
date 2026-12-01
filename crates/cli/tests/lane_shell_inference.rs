@@ -3,6 +3,7 @@
 // --skip-unsupported-shebang (extensions beyond ShellCheck).
 
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Out {
     code: i32,
@@ -24,9 +25,12 @@ fn run(args: &[&str]) -> Out {
     }
 }
 
-/// A file called `name` in a directory of its own (so no rc file is found).
+/// A file called `name` in a new directory. Tests run in parallel and use the same names
+/// with other contents, so each call needs its own.
 fn file(name: &str, contents: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("shelllint-lsi-{}-{}", std::process::id(), name.replace('/', "_")));
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("shelllint-lsi-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join(name);
     std::fs::write(&p, contents).unwrap();

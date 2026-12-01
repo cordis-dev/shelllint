@@ -9,14 +9,16 @@ fn tmpdir(name: &str) -> std::path::PathBuf {
     d
 }
 
+/// The program, without the options and config files of the user running the tests.
+fn command() -> Command {
+    let none = std::env::temp_dir().join("shelllint-tilde-no-user-config");
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_shelllint"));
+    cmd.env_remove("SHELLCHECK_OPTS").env("HOME", &none).env("APPDATA", &none).env("XDG_CONFIG_HOME", &none);
+    cmd
+}
+
 fn run(dir: &std::path::Path, args: &[&str]) -> String {
-    let o = Command::new(env!("CARGO_BIN_EXE_shelllint"))
-        .args(args)
-        .current_dir(dir)
-        .env_remove("SHELLCHECK_OPTS")
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
+    let o = command().args(args).current_dir(dir).stdin(Stdio::null()).output().unwrap();
     String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr)
 }
 
@@ -77,10 +79,9 @@ fn directive_source_tilde_unchanged() {
     // directory. Point it at the test's own directory so the result doesn't
     // depend on the machine.
     let (d, h) = setup("directive", "f=unused\n# shellcheck source=~/.bashrc\nsource \"$f\"");
-    let o = Command::new(env!("CARGO_BIN_EXE_shelllint"))
+    let o = command()
         .args(["-x", "a.sh"])
         .current_dir(d.join("s"))
-        .env_remove("SHELLCHECK_OPTS")
         .env("HOME", &h)
         .env("USERPROFILE", &h)
         .stdin(Stdio::null())
@@ -134,13 +135,7 @@ fn unquoted_tilde_source_is_sc1090_warning_like_the_oracle() {
 fn tilde_source_sc1090_exit_status_under_severity_warning() {
     let d = tmpdir("exit");
     std::fs::write(d.join("a.sh"), "#!/bin/sh\n. ~/x.sh\n").unwrap();
-    let st = Command::new(env!("CARGO_BIN_EXE_shelllint"))
-        .args(["-S", "warning", "a.sh"])
-        .current_dir(&d)
-        .env_remove("SHELLCHECK_OPTS")
-        .stdout(Stdio::null())
-        .status()
-        .unwrap();
+    let st = command().args(["-S", "warning", "a.sh"]).current_dir(&d).stdout(Stdio::null()).status().unwrap();
     assert_eq!(st.code(), Some(1));
 }
 

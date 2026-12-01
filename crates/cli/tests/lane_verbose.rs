@@ -9,6 +9,7 @@ fn run(dir: &std::path::Path, args: &[&str]) -> (i32, String, String) {
         .current_dir(dir)
         .env_remove("SHELLCHECK_OPTS")
         .env("HOME", dir.join("nohome"))
+        .env("APPDATA", dir.join("noappdata"))
         .env("XDG_CONFIG_HOME", dir.join("noxdg"))
         .stdin(Stdio::null())
         .output()
