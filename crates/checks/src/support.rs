@@ -30,7 +30,7 @@ use shelllint_core::astlib::{
     get_opts, get_path, get_word_parts, is_array_expansion, may_become_multiple_args, oversimplify,
 };
 use shelllint_core::data::SPECIAL_VARIABLES_WITHOUT_SPACES;
-use shelllint_core::interface::{Fix, InsertionPoint, Position, Replacement, Shell, TokenComment};
+use shelllint_core::interface::{Fix, InsertionPoint, Position, Replacement, Shell, TokenComment, new_fix};
 
 // ---- Analytics.hs ----
 
@@ -148,6 +148,13 @@ pub fn surround_with(id: Id, params: &Params<'_>, s: &str) -> Fix {
 /// `fixWith fixes = newFix { fixReplacements = fixes }`
 pub fn fix_with(fixes: Vec<Replacement>) -> Fix {
     Fix { replacements: fixes }
+}
+
+/// Not in upstream: `--safe-fixes`. `fix`, or an empty fix when `--safe-fixes`
+/// is on and the fix is `risky`. An empty fix is reported as no fix.
+/// `risky` runs only with `--safe-fixes`.
+pub fn fix_unless_risky(params: &Params<'_>, risky: impl FnOnce() -> bool, fix: Fix) -> Fix {
+    if params.safe_fixes && risky() { new_fix() } else { fix }
 }
 
 /// `analyse f t = execState (doAnalysis f t) []`: run `f` at every node in

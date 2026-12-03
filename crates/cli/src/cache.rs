@@ -471,6 +471,7 @@ fn key_bytes(options: &Options, spec: &CheckSpec) -> Vec<u8> {
     w.u8(spec.min_severity_explicit as u8);
     w.u8(spec.ignore_directives as u8);
     w.u8(spec.report_unused_disables as u8);
+    w.u8(spec.safe_fixes as u8);
     w.u64(spec.external_vars.len() as u64);
     for v in &spec.external_vars {
         w.str(v);

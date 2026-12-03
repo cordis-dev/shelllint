@@ -189,6 +189,7 @@ fn result_affecting_options_miss() {
         "--source-functions=load",
         "--source-from-path",
         "--local-sources",
+        "--safe-fixes",
     ] {
         let before = d.entries().len();
         let hit_or_miss = cached(&[extra]);

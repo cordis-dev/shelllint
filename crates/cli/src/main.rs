@@ -668,6 +668,7 @@ fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
             options.local_sources = true;
             options.check_spec.absolute_path_only = true;
         }
+        "safe-fixes" => options.check_spec.safe_fixes = true,
         "modern-dialects" => options.check_spec.optional_checks.push("modern-dialects".to_string()),
         "template" => {
             if val != "jinja" {

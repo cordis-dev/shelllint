@@ -46,6 +46,8 @@ pub struct ParseResult {
     pub span_files: Vec<(u32, u32)>,
     /// File names (Parsec's `SourceName`s) seen while parsing.
     pub files: Vec<String>,
+    /// Not in Haskell: backtick expansions that `$(...)` would not run the same way.
+    pub unsafe_backticks: Vec<Id>,
 }
 
 impl ParseResult {

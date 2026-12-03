@@ -88,6 +88,7 @@ const EXTENSION_HELP: &str = concat!(
     "                      --source-functions=NAMES   Follow calls to these functions (comma separated) like 'source'\n",
     "                      --source-from-path         Look up a bare sourced filename on $PATH\n",
     "                      --local-sources            Only follow sources inside the current folder (Windows)\n",
+    "                      --safe-fixes               Leave out fixes that could change what the script does\n",
     "                      --modern-dialects          Accept newer shell features (POSIX.1-2024, ash, bash 5.1)\n",
     "                      --template=jinja           Treat the script as a Jinja template\n",
     "                      --ignore-directives        Don't honour 'disable=' directives in files\n",
@@ -194,6 +195,7 @@ fn every_help_flag_is_accepted() {
         ("--source-functions", &["--source-functions=load,use", "-"]),
         ("--source-from-path", &["--source-from-path", "-"]),
         ("--local-sources", &["--local-sources", "-"]),
+        ("--safe-fixes", &["--safe-fixes", "-"]),
         ("--modern-dialects", &["--modern-dialects", "-"]),
         ("--template", &["--template=jinja", "-"]),
         ("--ignore-directives", &["--ignore-directives", "-"]),
@@ -694,4 +696,7 @@ fn abbreviations_keep_their_upstream_meaning() {
     assert!(!candidates.contains("--cache-dir"), "{}", o.stderr);
     // Abbreviations ShellCheck has no use for still reach extensions.
     assert_eq!(run(&["--verb", "-"], CLEAN).code, 0);
+    // A newer extension doesn't take an abbreviation an older one had.
+    assert_eq!(run(&["--safe=FOO", "-"], CLEAN).code, 0);
+    assert_eq!(run(&["--safe-f", "-"], CLEAN).code, 0);
 }

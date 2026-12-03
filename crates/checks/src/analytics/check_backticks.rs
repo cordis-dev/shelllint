@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Port of ShellCheck src/ShellCheck/Analytics.hs `checkBackticks`, lines 1866-1872 (e11f964)
 
-use shelllint_analyzer::analyzerlib::{Comments, Params};
+use shelllint_analyzer::analyzerlib::{Comments, Params, parents};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
 use shelllint_core::ast::{Id, Token};
 
-use crate::support::{fix_with, replace_end, replace_start};
+use crate::support::{fix_unless_risky, fix_with, replace_end, replace_start};
 
 pub(crate) static ENTRY: CheckEntry = CheckEntry {
     module: "Analytics.hs",
@@ -21,10 +21,17 @@ fn check_backticks(params: &Params<'_>, t: Id, c: &mut Comments) {
     if list.is_empty() {
         return;
     }
-    c.style_with_fix(
-        t,
-        2006,
-        "Use $(...) notation instead of legacy backticks `...`.",
+    // DIVERGENCE: `--safe-fixes`. No `$(...)` fix where the rewrite would change what the
+    // backticks run, nor inside other backticks, where positions are off after the
+    // escapes of the outer body, so the fix would land at the wrong place.
+    let risky = || {
+        params.unsafe_backticks.binary_search(&t).is_ok()
+            || parents(params, t)[1..].iter().any(|&a| matches!(params.ast.get(a), Token::T_Backticked(_)))
+    };
+    let fix = fix_unless_risky(
+        params,
+        risky,
         fix_with(vec![replace_start(t, params, 1, "$("), replace_end(t, params, 1, ")")]),
     );
+    c.style_with_fix(t, 2006, "Use $(...) notation instead of legacy backticks `...`.", fix);
 }

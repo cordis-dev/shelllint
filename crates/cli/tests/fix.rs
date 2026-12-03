@@ -118,6 +118,59 @@ fn files_that_are_not_checked_are_not_fixed() {
     assert_eq!(d.read("t.sh"), FIXABLE);
 }
 
+/// With `--safe-fixes`, SC2006 is still reported, but only rewritten where `$(...)` runs the same.
+#[test]
+fn safe_fixes_leave_backticks_that_would_run_differently() {
+    let d = TempDir::new("backticks");
+    let unsafe_lines = "a=`echo \\$HOME`\nb=`echo hi # note`\nc=`(cd /; pwd)`\nd=`cat <<E\nhi\nE`\necho $`date`\necho \"$`date`\"\necho $\\\n`date`\n";
+    let script = format!("#!/bin/sh\nnow=`date`\n{unsafe_lines}");
+    d.write("t.sh", &script);
+    let o = run_in(&d.0, &["--fix", "--safe-fixes", "-i", "SC2006", "-f", "gcc", "t.sh"], "");
+    assert_eq!(d.read("t.sh"), format!("#!/bin/sh\nnow=$(date)\n{unsafe_lines}"));
+    assert_eq!(o.stdout.matches("SC2006").count(), 7, "{}", o.stdout);
+
+    // A nested backtick is parsed after unescaping, so its fix would land in the wrong place.
+    let nested = "#!/bin/sh\na=`echo \\`date\\``\n";
+    d.write("t.sh", nested);
+    run_in(&d.0, &["--fix", "--safe-fixes", "-i", "SC2006", "t.sh"], "");
+    assert_eq!(d.read("t.sh"), nested);
+
+    d.write("t.sh", &script);
+    run_in(&d.0, &["--fix", "-i", "SC2006", "t.sh"], "");
+    assert!(!d.read("t.sh").contains('`'), "without --safe-fixes every backtick is rewritten");
+}
+
+/// With `--safe-fixes`, x-prefixes of different case and parentheses in array indexes stay.
+#[test]
+fn safe_fixes_leave_mixed_case_prefixes_and_array_indexes() {
+    let d = TempDir::new("safe-other");
+    let kept = "[ \"X$a\" = xfoo ]\n[ x$a = xfoo ]\n[ \"x$a\" = xfoo -a \"x$b\" = xbar ]\n[ \"x$a\" = x~ ]\n[ \"x$a\" = x#a ]\n[ \"x${!pre@}\" = xfoo ]\n";
+    let script = format!("#!/bin/bash\n[ \"x$a\" = xfoo ]\n{kept}echo $(( (1) ))\nm[(k)]=v\nm[$((1))]=w\n");
+    d.write("t.sh", &script);
+    run_in(&d.0, &["--fix", "--safe-fixes", "-i", "SC2268,SC2321,SC2322,SC2323", "t.sh"], "");
+    assert_eq!(d.read("t.sh"), format!("#!/bin/bash\n[ \"$a\" = foo ]\n{kept}echo $(( 1 ))\nm[(k)]=v\nm[$((1))]=w\n"));
+
+    d.write("t.sh", &script);
+    run_in(&d.0, &["--fix", "-i", "SC2268,SC2321,SC2322,SC2323", "t.sh"], "");
+    assert_eq!(
+        d.read("t.sh"),
+        "#!/bin/bash\n[ \"$a\" = foo ]\n[ \"$a\" = foo ]\n[ $a = foo ]\n[ \"$a\" = foo -a \"$b\" = bar ]\n[ \"$a\" = ~ ]\n[ \"$a\" = #a ]\n[ \"${!pre@}\" = foo ]\necho $(( 1 ))\nm[k]=v\nm[1]=w\n"
+    );
+}
+
+/// With `--safe-fixes`, SC2336 keeps the other flags of the word: `cp -rf` becomes `cp -Rf`, not `cp -R`.
+/// A `-r` after a file name stays: BSD `cp` reads it as a file.
+#[test]
+fn safe_fixes_keep_other_cp_flags() {
+    let d = TempDir::new("cp-r");
+    d.write("t.sh", "#!/bin/sh\ncp -rf a b\ncp -r a b\ncp -ar a b\ncp -r\"$x\" a b\ncp -rtdir_r a\ncp -rS'.b k' a b\ncp -t -r a\ncp -fS -r a b\ncp --suf -r a b\ncp --suffix=.b -r a b\ncp src -r dst\ncp \"$s\" -r d\ncp -f -t d -r a\n");
+    run_in(&d.0, &["--fix", "--safe-fixes", "-i", "SC2336", "t.sh"], "");
+    assert_eq!(
+        d.read("t.sh"),
+        "#!/bin/sh\ncp -Rf a b\ncp -R a b\ncp -aR a b\ncp -r\"$x\" a b\ncp -Rtdir_r a\ncp -rS'.b k' a b\ncp -t -r a\ncp -fS -r a b\ncp --suf -r a b\ncp --suffix=.b -R a b\ncp src -r dst\ncp \"$s\" -r d\ncp -f -t d -R a\n"
+    );
+}
+
 #[test]
 fn second_run_is_a_no_op() {
     let d = TempDir::new("idempotent");

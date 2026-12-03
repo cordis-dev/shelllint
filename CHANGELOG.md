@@ -14,6 +14,16 @@ Each release also states which upstream ShellCheck commit it ports.
   links, so a script can't make Windows connect to a network server. For the same
   reason, `undefined-command` then skips `$PATH` folders that are not absolute. See
   [docs/extensions.md](docs/extensions.md#directives-and-rc-files).
+- `--safe-fixes` leaves out fixes that could change what the script does, and still
+  reports the warning: SC2006 for nested backticks, backticks right after a `$`, and
+  backticks with a `\`, a `#` comment, a leading `(`, unbalanced parentheses or a
+  here-document; SC2268 when the two prefixes differ in case, a side has an unquoted
+  expansion or one that can give several words, its `x` is escaped (`\xfoo`) or the
+  text after its `x` would start with a character such as `~` or `#`, or the test
+  uses `-a`, `-o`, `!` or `\( \)`; SC2321, SC2322 and SC2323 in array indexes. It also
+  makes the SC2336 fix keep the other flags, so `cp -rf` becomes `cp -Rf` instead
+  of `cp -R`. See
+  [docs/extensions.md](docs/extensions.md#directives-and-rc-files).
 
 ### Changed
 

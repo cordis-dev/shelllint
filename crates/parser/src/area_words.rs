@@ -294,6 +294,15 @@ impl<'a> P<'a> {
         self.called("backtick expansion", |p| {
             let start = p.start_span();
             let start_pos = p.get_position();
+            // `$`cmd`` would become `$$(cmd)`, the PID, also across line continuations.
+            let after_dollar = {
+                let input = p.get_input();
+                let mut before = input.preceding();
+                while let [rest @ .., '\\', '\n'] = before {
+                    before = rest;
+                }
+                before.last() == Some(&'$')
+            };
             backtick(p)?;
             let sub_start = p.get_position();
             let sub_string = p.read_generic_literal("`´")?;
@@ -329,6 +338,9 @@ impl<'a> P<'a> {
                 },
                 &input,
             )?;
+            if after_dollar || changes_as_dollar_paren(&sub_string) {
+                p.user.unsafe_backticks.push(id);
+            }
             Ok(p.node(id, Token::T_Backticked(result)))
         })
     }
@@ -743,6 +755,69 @@ impl<'a> P<'a> {
                 })
             },
         )
+    }
+}
+
+/// Not in Haskell: whether `$(body)` could run differently from `` `body` ``.
+/// Backslashes unescape differently, a `#` that starts a word would comment
+/// out the `)`, a leading `(` makes `$((`, and an unbalanced `)` (such as a
+/// `case` pattern) ends `$(` early in bash before 4.0. A here-document's end
+/// marker would become `E)`, which dash never finds. A parenthesis inside
+/// quotes counts as a change, so a quoted `(` can't balance a `case` pattern.
+fn changes_as_dollar_paren(body: &str) -> bool {
+    if body.contains("<<") {
+        return true;
+    }
+    let mut depth = 0u32;
+    let mut prev = ' ';
+    let mut quote = None;
+    for c in body.chars() {
+        match c {
+            '\\' => return true,
+            '"' | '\'' if quote == Some(c) => quote = None,
+            '"' | '\'' if quote.is_none() => quote = Some(c),
+            '(' | ')' if quote.is_some() => return true,
+            '#' if prev.is_whitespace() || ";&|()<>".contains(prev) => return true,
+            '(' => depth += 1,
+            ')' if depth == 0 => return true,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        prev = c;
+    }
+    depth != 0 || body.starts_with('(')
+}
+
+#[cfg(test)]
+mod backtick_tests {
+    use super::changes_as_dollar_paren;
+
+    #[test]
+    fn plain_bodies_keep_their_meaning() {
+        for body in
+            ["date", "echo $# ${#x} a#b", "echo $((1 + 2))", " (cd x; ls)", "ls | wc -l", "echo \"it's\" 'a\"b'"]
+        {
+            assert!(!changes_as_dollar_paren(body), "{body}");
+        }
+    }
+
+    #[test]
+    fn bodies_that_would_change_are_found() {
+        for body in [
+            "echo \\$HOME",
+            "echo hi # note",
+            "#x",
+            "(cd x; ls)",
+            "case $x in a) echo;; esac",
+            "echo (",
+            "echo ;#x",
+            "cat <<E\nhi\nE",
+            "echo \"(\"; case $x in a) echo;; esac",
+            "echo '(' ; case $x in a) echo;; esac",
+            "echo \"it's (\"; case $x in a) echo;; esac",
+        ] {
+            assert!(changes_as_dollar_paren(body), "{body}");
+        }
     }
 }
 

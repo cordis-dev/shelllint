@@ -140,6 +140,23 @@ fn is_upstream(d: &OptDescr) -> bool {
     d.longs.iter().any(|l| UPSTREAM_LONGS.contains(l))
 }
 
+/// Extensions by the release that added them, oldest release first; the last
+/// entry is for the next release, and unlisted extensions are older than all
+/// of these. An abbreviation goes to the oldest options it matches, so one that
+/// already reached an older extension (`--safe` for `--safe-vars`) keeps its
+/// meaning. Never remove an entry: add each new extension to the last one, and
+/// start a new entry after each release.
+const NEWER_LONGS: &[&[&str]] = &[&["local-sources", "safe-fixes"]];
+
+/// Which options get an abbreviation first: ShellCheck's, then older
+/// extensions, then newer ones, by release.
+fn abbrev_tier(d: &OptDescr) -> usize {
+    if is_upstream(d) {
+        return 0;
+    }
+    NEWER_LONGS.iter().position(|added| d.longs.iter().any(|l| added.contains(l))).map_or(1, |i| i + 2)
+}
+
 pub fn options() -> Vec<OptDescr> {
     vec![
         o("a", &["check-sourced"], No("sourced"), "", "Include warnings from sourced files"),
@@ -245,6 +262,7 @@ pub fn options() -> Vec<OptDescr> {
         ),
         o("", &["source-from-path"], No("source-from-path"), "", "Look up a bare sourced filename on $PATH"),
         o("", &["local-sources"], No("local-sources"), "", "Only follow sources inside the current folder (Windows)"),
+        o("", &["safe-fixes"], No("safe-fixes"), "", "Leave out fixes that could change what the script does"),
         o(
             "",
             &["modern-dialects"],
@@ -429,19 +447,15 @@ fn long_opt(ls: &str, rs: &[String], optdescr: &[OptDescr]) -> (Opt, usize, Opti
         None => (ls, ""),
     };
     let exact: Vec<&OptDescr> = optdescr.iter().filter(|d| d.longs.contains(&opt)).collect();
-    let prefixed = |upstream_only: bool| -> Vec<&OptDescr> {
-        optdescr
-            .iter()
-            .filter(|d| (!upstream_only || is_upstream(d)) && d.longs.iter().any(|l| l.starts_with(opt)))
-            .collect()
-    };
     // An abbreviation ShellCheck accepts keeps its meaning; extensions only
-    // get the abbreviations ShellCheck has no use for.
+    // get the abbreviations ShellCheck has no use for, and newer extensions
+    // only those no older one has.
     let options: Vec<&OptDescr> = if !exact.is_empty() {
         exact
     } else {
-        let upstream = prefixed(true);
-        if upstream.is_empty() { prefixed(false) } else { upstream }
+        let prefixed: Vec<&OptDescr> = optdescr.iter().filter(|d| d.longs.iter().any(|l| l.starts_with(opt))).collect();
+        let best = prefixed.iter().map(|d| abbrev_tier(d)).min();
+        prefixed.into_iter().filter(|d| Some(abbrev_tier(d)) == best).collect()
     };
     let opt_str = format!("--{}", opt);
     let unreq = || (Opt::Unreq(format!("--{}", ls)), 0, None);

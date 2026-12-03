@@ -1096,6 +1096,7 @@ pub(crate) fn parse_shell(env: Environment<'_>, name: &str, contents: &str) -> P
                 root: Some(script),
                 span_files,
                 files,
+                unsafe_backticks: userstate.unsafe_backticks,
             }
         }
         Err(err) => {
@@ -1110,6 +1111,7 @@ pub(crate) fn parse_shell(env: Environment<'_>, name: &str, contents: &str) -> P
                 root: None,
                 span_files: vec![],
                 files: vec![],
+                unsafe_backticks: vec![],
             }
         }
     }

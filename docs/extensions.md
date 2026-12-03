@@ -177,6 +177,38 @@ directive's line. Codes of optional checks that aren't enabled are never reporte
 **`--source-from-path`** looks up a bare filename in `source foo.sh` on `$PATH`
 when the usual search doesn't find it.
 
+**`--safe-fixes`** leaves out fixes that could change what the script does,
+for `--fix`, `-f diff` and the `fix` field of JSON output. The warning is still
+reported. It covers:
+
+- SC2006: `` `...` `` is not rewritten as `$(...)` when the backticks contain a
+  `\` (unescaped differently), a `#` that starts a word (it would comment out
+  the `)`), a leading `(` (it would make `$((`), unbalanced parentheses (such as
+  a `case` pattern, whose `)` ends `$(` early before bash 4.0) or a here-document
+  (its end marker would become `E)`). Backticks inside other backticks and
+  backticks right after a `$` (`` $`date` `` would become `$$(date)`) are not
+  rewritten either.
+- SC2268: the x-prefixes are kept when the two sides start with a different
+  letter, such as `"X$a" = "xfoo"`, which is never true; when a side has an
+  unquoted expansion, such as `x$a`, or one that can give no word or several,
+  such as `"x$@"` or `"x${!pre@}"`; when the unquoted text after the `x` would
+  start the word with something other than a letter, digit or one of `_./,:+@%`,
+  such as `x~` (tilde expansion) or `x#a` (a comment); when the `x` is escaped,
+  as in `\xfoo`, where the fix would remove the backslash instead; and in a
+  `[ ... ]` test
+  joined with `-a`, `-o`, `!` or `\( \)`, where a value like `!` or `(` would be
+  read as an operator.
+- SC2321, SC2322 and SC2323: parentheses and `$((...))` in an array index are
+  kept. An associative array index is a string, so `m[(k)]` and `m[k]` are
+  different keys, and the array may be declared in another file. ksh also
+  expands an index `$((...))` after the value, so `a[$((i++))]=$i` changes.
+- SC2336: only the `r` is changed, so `cp -rf` becomes `cp -Rf`, not `cp -R`.
+  Letters after `-t` or `-S` are their argument and stay, as in `cp -rtdir_r`.
+  A `-r` that is the argument of the word before it, as in `cp -t -r a`, gets
+  no fix, and neither does one after a file name, as in `cp src -r dst`, which
+  BSD `cp` reads as a file.
+  An argument that is not a plain flag, such as `-r"$x"` or `-rS'.b k'`, gets no fix.
+
 **`--local-sources`** only follows sources inside the current folder, even with
 `-x`. It never follows links or junctions and never enters `.git`, and it
 refuses such a path (SC1091) before accessing it, so a script can't make Windows

@@ -191,6 +191,8 @@ pub struct UserState {
     pub here_doc_map: Vec<(Id, Vec<Id>)>,
     /// Newest first, as in Haskell; shared on copy.
     pub pending_here_docs: PList<HereDocContext>,
+    /// Not in Haskell: backtick expansions that `$(...)` would not run the same way.
+    pub unsafe_backticks: Vec<Id>,
 }
 
 /// What a checkpoint needs to restore a `UserState`: lengths to truncate back
@@ -201,6 +203,7 @@ pub struct UserSnapshot {
     parse_notes_len: usize,
     here_doc_map_len: usize,
     pending_here_docs: PList<HereDocContext>,
+    unsafe_backticks_len: usize,
 }
 
 impl UserSnapshot {
@@ -216,6 +219,7 @@ impl UserState {
             parse_notes_len: self.parse_notes.len(),
             here_doc_map_len: self.here_doc_map.len(),
             pending_here_docs: self.pending_here_docs.clone(),
+            unsafe_backticks_len: self.unsafe_backticks.len(),
         }
     }
 
@@ -224,6 +228,7 @@ impl UserState {
         self.span_files.truncate(s.ast_len as usize);
         self.parse_notes.truncate(s.parse_notes_len);
         self.here_doc_map.truncate(s.here_doc_map_len);
+        self.unsafe_backticks.truncate(s.unsafe_backticks_len);
         if !self.pending_here_docs.ptr_eq(&s.pending_here_docs) {
             self.pending_here_docs = s.pending_here_docs.clone();
         }

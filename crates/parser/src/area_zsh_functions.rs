@@ -295,7 +295,8 @@ impl<'a> P<'a> {
     /// `None` when it holds a here-document: those are linked to their bodies
     /// through `here_doc_map`, which a copy does not extend, so the caller
     /// re-reads the text instead.
-    fn zsh_copy_subtree(&mut self, root: Id) -> Option<Id> {
+    /// `body_backticks` is the range of `unsafe_backticks` added while `root` was parsed.
+    fn zsh_copy_subtree(&mut self, root: Id, body_backticks: std::ops::Range<usize>) -> Option<Id> {
         let mut nodes = Vec::new();
         self.user.ast.analyze(root, &mut |id| nodes.push(id), &mut |_| {});
         if nodes.iter().any(|&id| matches!(self.user.ast.get(id), Token::T_HereDoc(..))) {
@@ -310,6 +311,10 @@ impl<'a> P<'a> {
             let new = self.get_new_id_for(old);
             map.insert(old, new);
         }
+        // A copied backtick is as unsafe to rewrite as the one it copies.
+        let copies: Vec<Id> =
+            self.user.unsafe_backticks[body_backticks].iter().filter_map(|old| map.get(old).copied()).collect();
+        self.user.unsafe_backticks.extend(copies);
         for &old in &nodes {
             let mut t = self.user.ast.get(old).clone();
             t.map_children(&mut |c| map[&c]);
@@ -632,7 +637,9 @@ impl<'a> P<'a> {
         self.allspacing()?;
         self.look_ahead(|p| p.one_of("{("))?;
         let (body_input, body_pos) = (self.get_input(), self.get_position());
+        let backticks_before = self.user.unsafe_backticks.len();
         let body = self.alt(|p| p.read_brace_group(), |p| p.read_subshell())?;
+        let body_backticks = backticks_before..self.user.unsafe_backticks.len();
         let id = self.end_span(start);
 
         let kw = FunctionKeyword(keyword_form);
@@ -649,7 +656,7 @@ impl<'a> P<'a> {
             // copy of its tree. Copies of nested multi-name bodies compound (a
             // body holding two copies of an inner body doubles at each level),
             // so past a node budget the extra name gets an empty body instead.
-            let again = match self.zsh_copy_subtree(body) {
+            let again = match self.zsh_copy_subtree(body, body_backticks.clone()) {
                 Some(copy) => copy,
                 None => self.ignore_problems_of(|p| {
                     p.set_input(body_input.clone());

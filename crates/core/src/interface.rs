@@ -154,6 +154,8 @@ pub struct CheckSpec {
     /// Not in upstream: `undefined-command` skips `$PATH` folders that are not absolute.
     /// They depend on the current folder, where a link could lead to a network server.
     pub absolute_path_only: bool,
+    /// Not in upstream: `--safe-fixes`. Drop fixes that would change what the script does.
+    pub safe_fixes: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -186,6 +188,7 @@ pub fn empty_check_spec() -> CheckSpec {
         strict_env_vars: None,
         bash_version: None,
         absolute_path_only: false,
+        safe_fixes: false,
     }
 }
 
@@ -247,6 +250,9 @@ pub struct AnalysisSpec {
     pub strict_env_vars: Option<bool>,
     pub bash_version: Option<BashVersion>,
     pub absolute_path_only: bool,
+    pub safe_fixes: bool,
+    /// Not in upstream: `ParseResult::unsafe_backticks`, for `--safe-fixes`.
+    pub unsafe_backticks: Vec<Id>,
 }
 
 pub fn new_analysis_spec() -> AnalysisSpec {
@@ -262,6 +268,8 @@ pub fn new_analysis_spec() -> AnalysisSpec {
         strict_env_vars: None,
         bash_version: None,
         absolute_path_only: false,
+        safe_fixes: false,
+        unsafe_backticks: vec![],
     }
 }
 

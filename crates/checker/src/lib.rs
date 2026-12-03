@@ -340,6 +340,7 @@ fn collect_messages(
         },
     );
     let parse_messages = std::mem::take(&mut result.comments);
+    let unsafe_backticks = std::mem::take(&mut result.unsafe_backticks);
     let analysis_spec = |ast: &Ast, root: Id| {
         let mut optional_checks = get_enable_directives(ast, root);
         optional_checks.extend(spec.optional_checks.iter().cloned());
@@ -357,6 +358,8 @@ fn collect_messages(
             strict_env_vars: spec.strict_env_vars,
             bash_version: spec.bash_version,
             absolute_path_only: spec.absolute_path_only,
+            safe_fixes: spec.safe_fixes,
+            unsafe_backticks,
             optional_checks,
             ..new_analysis_spec()
         }
