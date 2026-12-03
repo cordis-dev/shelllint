@@ -43,6 +43,10 @@ owner = {}
 for rec in json.load(open(corpus / "checks.json")).values():
     for code in rec.get("codes", []) + rec.get("codes_direct", []):
         owner.setdefault(code, rec["name"])
+# checkReturn and checkExit share `return_or_exit` (crates/checks/src/support.rs), so checks.json
+# lists both for every code it emits. These codes come only from `exit`.
+for code in (2241, 2242, 2340):
+    owner[code] = "checkExit"
 
 tests = [json.loads(l) for l in open(corpus / "tests.jsonl")]
 tests = [t for t in tests if isinstance(t.get("script"), str)]
@@ -64,13 +68,15 @@ for code in sorted(found):
 
 # SC9100-SC9199 (`--bash-version`, crates/checks/src/shell_support/check_bash_version.rs) are emitted
 # through a table, not literal calls, so the scan above cannot see them. Keep the hand-kept entries.
+# Likewise keep an entry whose message became a `format!` (SC2152) while a check still emits the code.
 if out.exists():
     for e in json.load(open(out)):
-        if 9100 <= e["code"] <= 9199 and e["code"] not in found:
+        if e["code"] not in found and (9100 <= e["code"] <= 9199 or e["code"] in owner):
             entries.append(e)
+    entries.sort(key=lambda e: e["code"])
 
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+out.write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 print(f"{len(entries)} codes; with bad example: {sum(e['bad'] is not None for e in entries)}; "
       f"with good example: {sum(e['good'] is not None for e in entries)}; "
       f"with check name: {sum(e['check'] is not None for e in entries)}")

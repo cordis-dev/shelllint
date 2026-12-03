@@ -12,6 +12,11 @@ would make the port worse without making it more correct.
   `parseNum` accepts the empty string (`all isDigit ""` is true) and then
   `read ""` throws, so it prints `shellcheck: Prelude.read: no parse` and exits
   1. We print `Invalid number: ` and exit 3.
+- **Empty `exit` or `return` value** (`exit ""`, `return ''`). Upstream's
+  `returnOrExit` takes the empty string for a number (`all isDigit ""`) and
+  `read ""` throws: `shellcheck: Prelude.read: no parse`, exit 1, and no
+  output for the file. We treat it as not a number: SC2242 (`exit`) or SC2152
+  (`return`).
 - **Locale encoding.** GHC encodes stdout and stderr with the locale codec, so
   under `LANG=C`, or when a surrogate such as `\xed\xa0\x80` reaches `-f tty`
   or `-f diff`, upstream stops mid-line with

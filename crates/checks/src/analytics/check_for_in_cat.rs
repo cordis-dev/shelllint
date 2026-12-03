@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkForInCat`, lines 757-767 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkForInCat`, lines 741-751 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_command};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

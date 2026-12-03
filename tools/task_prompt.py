@@ -84,7 +84,7 @@ def main():
     w("")
     w(f"You are porting {len(names)} ShellCheck check(s) to Rust, in the shelllint workspace.")
     w(f"Read {GUIDE} first; it is binding. Haskell source: {HASKELL}/{task['module']} (commit {manifest['source_commit']}).")
-    w(f"Oracle (tiebreaker for behaviour): printf '%s\\n' 'SCRIPT' | docker run --rm -i koalaman/shellcheck:latest -s bash -f gcc -")
+    w(f"Oracle (tiebreaker for behaviour): printf '%s\\n' 'SCRIPT' | podman run --rm -i docker.io/koalaman/shellcheck:v0.12.0 -s bash -f gcc -")
     if task["phase"] == "cfg":
         w("")
         w("PHASE cfg: this task needs the control-flow/data-flow layer (CFG.hs, CFGAnalysis.hs).")

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Run every corpus test script through the reference ShellCheck (Docker) and
+"""Run every corpus test script through the reference ShellCheck (container) and
 record what it reports, then measure how well each test's expectation agrees.
 
-Usage: python3 -I tools/validate_corpus.py <corpus-dir> [docker-image]
+Usage: python3 -I tools/validate_corpus.py <corpus-dir> [image]
+
+The image defaults to the pinned upstream release. The container engine is
+$CONTAINER_ENGINE if set, else podman when it is installed, else docker.
 
 Adds `oracle_codes` to each node/tree/codes/parse test in tests.jsonl and
 writes <corpus-dir>/validation.json with agreement stats per check.
@@ -14,6 +17,8 @@ tests (shell-specific options, codes shared between checks, optional checks);
 those are listed so porting agents treat them as unit-only.
 """
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +26,8 @@ from collections import defaultdict
 from pathlib import Path
 
 corpus = Path(sys.argv[1])
-image = sys.argv[2] if len(sys.argv) > 2 else "koalaman/shellcheck:latest"
+image = sys.argv[2] if len(sys.argv) > 2 else "docker.io/koalaman/shellcheck:v0.12.0"
+engine = os.environ.get("CONTAINER_ENGINE") or ("podman" if shutil.which("podman") else "docker")
 tests = [json.loads(l) for l in open(corpus / "tests.jsonl")]
 checks = json.load(open(corpus / "checks.json"))
 code_of = {}
@@ -35,7 +41,7 @@ with tempfile.TemporaryDirectory() as d:
     groups = defaultdict(list)  # needs -s bash or not
     for i, t in enumerate(runnable):
         name = f"t{i:05d}.sh"
-        (d / name).write_text(t["script"])
+        (d / name).write_text(t["script"], newline="\n")
         if t["script"].startswith("#!"):
             shell = None
         elif t["module"] == "Checks/ShellSupport.hs" and "Bashisms" in t.get("target", ""):
@@ -48,7 +54,7 @@ with tempfile.TemporaryDirectory() as d:
     for shell, items in groups.items():
         for start in range(0, len(items), 400):
             chunk = items[start:start + 400]
-            args = ["docker", "run", "--rm", "-v", f"{d}:/w:ro", "-w", "/w", image,
+            args = [engine, "run", "--rm", "-v", f"{d}:/w:ro", "-w", "/w", image,
                     "-f", "json1", "--norc", "-o", "all"]
             if shell:
                 args += ["-s", shell]

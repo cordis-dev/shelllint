@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Regex.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Regex.hs (5e068a5)
 //
 // Basically Text.Regex based on regex-tdfa instead of the buggy regex-posix.
 //

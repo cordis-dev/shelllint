@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSplittingInArrays`, lines 3766-3794 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSplittingInArrays`, lines 3754-3782 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{
     Comments, Params, ZshOpt, is_counting_reference, is_quoted_alternative_reference,

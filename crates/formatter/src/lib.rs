@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Formatter/Format.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Formatter/Format.hs (5e068a5)
 //
 // DIVERGENCE: the Haskell `Formatter` record of IO actions becomes a trait.
 // `onResult` receives the `SystemInterface` as in Haskell, and writes to

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The parts of fgl (Data.Graph.Inductive, PatriciaTree) that ShellCheck's
 // CFG.hs uses, plus CFG.hs `inlineSubshells`, `findTerminalNodes` and
-// `findPostDominators` (e11f964).
+// `findPostDominators` (5e068a5).
 //
 // fgl semantics that matter here and are reproduced on purpose:
 // * `mkGraph`/`insEdge` keep adjacency per neighbour in ascending order,

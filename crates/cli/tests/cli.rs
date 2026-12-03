@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests for the CLI, a port of ShellCheck shellcheck.hs (e11f964).
-// Expected texts were captured from koalaman/shellcheck:latest.
+// Tests for the CLI, a port of ShellCheck shellcheck.hs (5e068a5).
+// Expected texts were captured from koalaman/shellcheck (v0.12.0 for help.txt
+// and the messages that release changed).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -127,7 +128,7 @@ fn version_names_project_and_upstream() {
     let o = run(&["-V"], "");
     assert_eq!(o.code, 0);
     assert!(o.stdout.starts_with("shelllint"), "{}", o.stdout);
-    assert!(o.stdout.contains("v0.11.0-171-ge11f964"), "{}", o.stdout);
+    assert!(o.stdout.contains("(ports ShellCheck v0.12.0)"), "{}", o.stdout);
     assert!(o.stdout.contains("license: GNU General Public License, version 3\n"));
     // The website line points at this project, not shellcheck.net.
     let website = o.stdout.lines().last().unwrap();
@@ -157,7 +158,7 @@ fn every_help_flag_is_accepted() {
         ("-f", &["-f", "gcc", "-"]),
         ("--format", &["--format=json", "-"]),
         ("--norc", &["--norc", "-"]),
-        ("--rcfile", &["--rcfile=/nonexistent-rc", "-"]),
+        ("--rcfile", &["--rcfile=EMPTY", "-"]),
         ("-o", &["-o", "all", "-"]),
         ("--enable", &["--enable=require-variable-braces", "-"]),
         ("-P", &["-P", "/tmp", "-"]),
@@ -209,12 +210,15 @@ fn every_help_flag_is_accepted() {
     std::fs::write(&empty, "").unwrap();
     let list = format!("--files-from={}", empty.to_str().unwrap());
     let report = format!("--output=json:{}", empty.with_extension("json").to_str().unwrap());
+    // An unreadable --rcfile exits 2 (RuntimeException), so use an empty one.
+    let rcfile = format!("--rcfile={}", empty.to_str().unwrap());
     for (flag, args) in cases {
         let args: Vec<&str> = args
             .iter()
             .map(|a| match *a {
                 "--files-from=/dev/null" => list.as_str(),
                 "--output=json:/dev/null" => report.as_str(),
+                "--rcfile=EMPTY" => rcfile.as_str(),
                 _ => *a,
             })
             .collect();
@@ -287,7 +291,15 @@ fn bad_option_messages_match_oracle() {
     );
     assert_eq!(run(&["-s", "tcsh", "-"], "").stderr, "Unknown shell: tcsh\n");
     assert_eq!(run(&["-W", "x", "-"], "").stderr, "Invalid number: x\n");
-    assert_eq!(run(&["--extended-analysis=maybe", "-"], "").stderr, "Invalid boolean, expected true/false: maybe\n");
+    assert_eq!(
+        run(&["--extended-analysis=maybe", "-"], "").stderr,
+        "Invalid extended-analysis value, expected full/local/none (or historical true=full, false=none): maybe\n"
+    );
+    assert_eq!(run(&["-s", "ash", "-"], "").stderr, "Unknown shell: ash\n");
+    assert_eq!(
+        run(&["--enable=foo,all", "-"], "").stderr,
+        "Unrecognized optional checks: foo\nSupported checks: see `shellcheck --list-optional` (or 'all')\n"
+    );
 }
 
 #[test]
@@ -551,6 +563,30 @@ fn rcfile_may_be_a_fifo() {
         "t.sh:1:1: error: Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive. [SC2148]\n\
          t.sh:1:6: warning: x is referenced but not assigned. [SC2154]\n"
     );
+}
+
+// A dangling .shellcheckrc symlink is the configured rc file: the search stops
+// there, reading it fails and the exit code is 2. A link to a folder does not
+// count. Oracle (v0.12.0): the read error on stderr, SC2086, exit 2; then exit 0.
+#[cfg(unix)]
+#[test]
+fn dangling_rc_symlink_stops_the_search_and_fails() {
+    let d = tmpdir("rc-dangling");
+    std::fs::create_dir_all(d.join("b")).unwrap();
+    std::fs::write(d.join(".shellcheckrc"), "disable=SC2086\n").unwrap();
+    std::fs::write(d.join("b/t.sh"), "#!/bin/sh\necho $1\n").unwrap();
+    let link = d.join("b/.shellcheckrc");
+    let _ = std::fs::remove_file(&link);
+    std::os::unix::fs::symlink("/nonexistent-shelllint-rc", &link).unwrap();
+    let o = run_in(&d.join("b"), &["-f", "gcc", "t.sh"]);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    assert!(o.stderr.contains("openBinaryFile: does not exist"), "{}", o.stderr);
+    assert!(o.stdout.contains("[SC2086]"), "{}", o.stdout);
+    std::fs::remove_file(&link).unwrap();
+    std::fs::create_dir_all(d.join("b/dir")).unwrap();
+    std::os::unix::fs::symlink("dir", &link).unwrap();
+    let o = run_in(&d.join("b"), &["-f", "gcc", "t.sh"]);
+    assert_eq!((o.code, o.stdout.as_str(), o.stderr.as_str()), (0, "", ""));
 }
 
 // --list-optional is `sortOn cdName ShellCheck.Analyzer.optionalChecks`,

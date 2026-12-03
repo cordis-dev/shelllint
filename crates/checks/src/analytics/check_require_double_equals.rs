@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkRequireDoubleEquals`, lines 4901-4911 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkRequireDoubleEquals`, lines 4895-4905 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{

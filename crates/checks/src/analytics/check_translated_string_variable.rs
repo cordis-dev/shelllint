@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkTranslatedStringVariable`, lines 4290-4298 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkTranslatedStringVariable`, lines 4283-4291 (5e068a5)
 
 use crate::support::{fix_with, replace_start};
 use shelllint_analyzer::analyzerlib::{Comments, Params, StackData};

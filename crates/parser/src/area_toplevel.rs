@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 918-1107
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 925-1152
 // (readCondition, annotations, comments: between the BEGIN/END annotations
-// markers) and lines 3128-3673 (keywords and operators, shebang, EOF check,
+// markers) and lines 3198-3761 (keywords and operators, shebang, EOF check,
 // rc files, readScript, runParser, parseShell, parseScript, tryWithErrors).
 // Some definitions are unused in the Haskell too (g_OPERATOR, readComment, ...).
 
@@ -10,10 +10,11 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use shelllint_core::ast::{Annotation, Id};
-use shelllint_core::astlib::{e4m, executable_from_shebang, get_associative_arrays};
+use shelllint_core::astlib::{e4m, executable_from_shebang, get_associative_arrays, is_annotation_ignoring_code};
 use shelllint_core::interface::Severity::{ErrorC, InfoC, StyleC, WarningC};
 use shelllint_core::interface::{
-    Code, Comment, ParseSpec, Position, PositionedComment, Shell, SystemInterface, new_positioned_comment,
+    Code, Comment, ExtendedAnalysisMode, ParseSpec, Position, PositionedComment, Shell, SystemInterface,
+    new_positioned_comment,
 };
 use shelllint_core::prelude::please_report;
 
@@ -152,47 +153,78 @@ impl<'a> P<'a> {
         )
     }
 
+    /// The value of `disable=`.
+    fn read_annotation_disable_value(&mut self) -> PR<Vec<Annotation>> {
+        let pos = self.get_position();
+        let str: String = alt!(
+            self,
+            |p| p.annotation_quoted(&|p| Ok(p.many1(|p| p.any_char())?.into_iter().collect::<String>())),
+            |p| Ok(p
+                .many1(|p| alt!(p, |p| p.letter(), |p| p.digit(), |p| p.char_('-'), |p| p.char_(',')))?
+                .into_iter()
+                .collect::<String>()),
+            |_| Ok(String::new())
+        )?;
+        let parsed = self.sub_parse(
+            pos,
+            |p| {
+                p.alt(
+                    |p| {
+                        p.try_(|p| {
+                            let annotations = p.sep_by(|p| p.read_annotation_disable_element(), |p| p.char_(','))?;
+                            p.eof()?;
+                            Ok(Some(annotations))
+                        })
+                    },
+                    |_| Ok(None),
+                )
+            },
+            &str,
+        )?;
+        match parsed {
+            Some(annotations) => Ok(annotations),
+            None => self.fail(format!(
+                "Unknown disable value '{str}'. Expected a code like 'SC2000', or a range like 'SC2000-SC3000', or 'all'."
+            )),
+        }
+    }
+
+    /// `readElement = readRange <|> readAll`
+    fn read_annotation_disable_element(&mut self) -> PR<Annotation> {
+        self.alt(
+            |p| {
+                // readRange
+                let from = p.read_annotation_code()?;
+                let to = choice!(
+                    p,
+                    |p| {
+                        p.char_('-')?;
+                        p.read_annotation_code()
+                    },
+                    |_| Ok(from.saturating_add(1))
+                )?;
+                Ok(Annotation::DisableComment(from, to))
+            },
+            |p| {
+                // readAll
+                p.string("all")?;
+                Ok(Annotation::DisableComment(0, 1000000))
+            },
+        )
+    }
+
     fn read_annotation_key(&mut self, sandboxed: bool) -> PR<Vec<Annotation>> {
         let key_pos = self.get_position();
         let key: String = self.many1(|p| p.alt(|p| p.letter(), |p| p.char_('-')))?.into_iter().collect();
         self.alt(|p| p.char_('='), |p| p.fail("Expected '=' after directive key"))?;
         let annotations = match key.as_str() {
-            "disable" => self.annotation_plain_or_quoted(&|p| {
-                p.sep_by(
-                    |p| {
-                        // readElement = readRange <|> readAll
-                        p.alt(
-                            |p| {
-                                // readRange
-                                let from = p.read_annotation_code()?;
-                                let to = choice!(
-                                    p,
-                                    |p| {
-                                        p.char_('-')?;
-                                        p.read_annotation_code()
-                                    },
-                                    |_| Ok(from.saturating_add(1))
-                                )?;
-                                Ok(Annotation::DisableComment(from, to))
-                            },
-                            |p| {
-                                // readAll
-                                p.string("all")?;
-                                Ok(Annotation::DisableComment(0, 1000000))
-                            },
-                        )
-                    },
-                    |p| p.char_(','),
-                )
-            })?,
+            "disable" => self.read_annotation_disable_value()?,
             // DIVERGENCE: range directives; the checker applies them by line.
+            // Where this runs (an rc file, or after another key in a directive)
+            // their values are validated like `disable=`; a script comment that
+            // starts with one is a plain comment (see `read_comment`).
             "disable-start" | "disable-end" | "disable-line" => {
-                self.annotation_plain_or_quoted(&|p| {
-                    p.sep_by(
-                        |p| p.alt(|p| p.read_annotation_code().map(drop), |p| p.string("all").map(drop)),
-                        |p| p.char_(','),
-                    )
-                })?;
+                self.read_annotation_disable_value()?;
                 vec![]
             }
             "enable" => self.annotation_plain_or_quoted(&|p| {
@@ -280,15 +312,14 @@ impl<'a> P<'a> {
                 let pos = self.get_position();
                 let value =
                     self.annotation_plain_or_quoted(&|p| Ok(p.many1(|p| p.letter())?.into_iter().collect::<String>()))?;
-                match value.as_str() {
-                    "true" => vec![Annotation::ExtendedAnalysis(true)],
-                    "false" => vec![Annotation::ExtendedAnalysis(false)],
-                    _ => {
+                match ExtendedAnalysisMode::from_name(&value) {
+                    Some(mode) => vec![Annotation::ExtendedAnalysis(mode)],
+                    None => {
                         self.parse_note_at(
                             pos,
                             Severity::ErrorC,
                             1146,
-                            "Unknown extended-analysis value. Expected true/false.",
+                            "Unknown extended-analysis value. Expected full/local/none (or true/false).",
                         );
                         vec![]
                     }
@@ -699,6 +730,10 @@ impl<'a> P<'a> {
             let middle_pos = p.get_position();
             let middle_spaces = skip_spaces(p)?;
             p.char_('!')?;
+            // Don't consider a comment like "#  ! Note" a shebang unless a path follows
+            if middle_spaces {
+                ensure_path_ahead(p)?;
+            }
             if start_spaces {
                 p.parse_problem_at(start_pos, ErrorC, 1114, "Remove leading spaces before the shebang.");
             }
@@ -721,7 +756,8 @@ impl<'a> P<'a> {
             let pos = p.get_position();
             ensure_path_ahead(p)?;
             p.parse_problem_at(pos, ErrorC, 1113, "Use #!, not just #, for the shebang.");
-            Ok(())
+            // Emit a warning, but don't consider a leading comment a valid shebang
+            p.fail("")
         }
 
         fn ensure_path_ahead(p: &mut P<'_>) -> PR<char> {
@@ -802,10 +838,17 @@ impl<'a> P<'a> {
         }
 
         fn read_config(p: &mut P<'_>, filename: &str, contents: &str) -> PR<Vec<Annotation>> {
-            let (result, _) =
+            let (result, user_state) =
                 p.run_parser_t(initial_user_state(), filename, Input::new(contents), |p| p.read_config_kvs());
             match result {
-                Ok(result) => Ok(result),
+                Ok(annotations) => {
+                    // `mapM_ addParseNote (parseNotes userState)`: Haskell's list is
+                    // newest first, ours oldest first.
+                    for note in user_state.parse_notes.into_iter().rev() {
+                        p.add_parse_note(note);
+                    }
+                    Ok(annotations)
+                }
                 Err(err) => {
                     // Report the error at its location in the config file
                     // (e.g. .shellcheckrc or .editorconfig), not at the
@@ -1090,8 +1133,14 @@ pub(crate) fn parse_shell(env: Environment<'_>, name: &str, contents: &str) -> P
             notes.extend(parse_problems);
             let span_files: Vec<(u32, u32)> = userstate.span_files.iter().map(|(s, e)| (s.0, e.0)).collect();
             let files = p.files.clone();
+            let is_script_level_disabled =
+                |c: &ParseNote| is_annotation_ignoring_code(&userstate.ast, code_for_parse_note(c), script);
             ParseResult {
-                comments: nub(notes).iter().map(|n| p.to_positioned_comment(n)).collect(),
+                comments: nub(notes)
+                    .iter()
+                    .filter(|n| !is_script_level_disabled(n))
+                    .map(|n| p.to_positioned_comment(n))
+                    .collect(),
                 ast: userstate.ast,
                 root: Some(script),
                 span_files,
@@ -1402,6 +1451,31 @@ mod tests {
         let c = p.to_positioned_comment(&ParseNote::new(s, s, ErrorC, 1072, "msg"));
         assert_eq!((c.start_pos.file.as_str(), c.start_pos.line, c.start_pos.column), ("foo.sh", 3, 9));
         assert_eq!((c.comment.code, c.comment.message.as_str(), c.fix), (1072, "msg", None));
+    }
+
+    /// Parser.hs `prop_readKshCoprocessAndOr` (a unit test the corpus does not run).
+    #[test]
+    fn prop_read_ksh_coprocess_and_or() {
+        let mut p = P::new(test_environment(), "-", "#!/bin/ksh\ntrue && echo data |& read -r -p record");
+        let root = p.run(|p| p.read_script()).unwrap();
+        let ast = &p.user.ast;
+        let Token::T_Annotation(_, script) = ast.get(root) else { panic!("{:?}", ast.get(root)) };
+        let Token::T_Script(_, terms) = ast.get(*script) else { panic!("{:?}", ast.get(*script)) };
+        assert_eq!(terms.len(), 2, "{terms:?}");
+        let Token::T_KshCoprocess(inner) = ast.get(terms[0]) else { panic!("{:?}", ast.get(terms[0])) };
+        assert!(matches!(ast.get(*inner), Token::T_AndIf(..)), "{:?}", ast.get(*inner));
+    }
+
+    /// Parser.hs `prop_readAnnotationBadDisableMessage` (a unit test the corpus does not run).
+    #[test]
+    fn prop_read_annotation_bad_disable_message() {
+        let mut p = P::new(test_environment(), "-", "# shellcheck disable=foo\n");
+        let rendered = match p.run(|p| p.read_annotation()) {
+            Err(err) => get_string_from_parsec(err.messages.as_slice()),
+            Ok(_) => String::new(),
+        };
+        assert!(rendered.contains("Unknown disable value 'foo'"), "{rendered}");
+        assert!(!rendered.contains("Expected '=' after directive key"), "{rendered}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checker.hs and src/ShellCheck/Analyzer.hs (e11f964),
-// plus `decodeString` from shellcheck.hs (the CLI's file decoding).
+// Port of ShellCheck src/ShellCheck/Checker.hs and src/ShellCheck/Analyzer.hs (5e068a5),
+// plus `decodeString` (the CLI's file decoding) and `rcFileExists` from shellcheck.hs.
 //
 // Not ported: the TemplateHaskell `runTests` footer and the test helpers
 // (`getErrors`, `check`, ...); the `prop_` definitions live in
@@ -12,6 +12,7 @@ pub mod directive_audit;
 pub mod directive_ranges;
 pub mod editorconfig;
 pub mod filepath;
+pub mod rc_extras;
 
 use std::collections::HashMap;
 
@@ -49,7 +50,7 @@ pub fn analyze_script(spec: &AnalysisSpec, ast: &mut Ast, root: Id) -> AnalysisR
 
 /// `checkers spec params`
 // Checks/ControlFlow.hs and Checks/Custom.hs contribute no checks at
-// e11f964 (an empty `controlFlowEffectChecks` and a `nullCheck`), so they
+// 5e068a5 (an empty `controlFlowEffectChecks` and a `nullCheck`), so they
 // are intentionally omitted.
 fn checkers(spec: &AnalysisSpec, params: &Params<'_>) -> Checker {
     Checker::mconcat([
@@ -60,7 +61,7 @@ fn checkers(spec: &AnalysisSpec, params: &Params<'_>) -> Checker {
 }
 
 /// `optionalChecks`
-// Checks/ControlFlow.hs `optionalChecks = []` at e11f964, so it is
+// Checks/ControlFlow.hs `optionalChecks = []` at 5e068a5, so it is
 // intentionally omitted.
 pub fn optional_checks() -> Vec<CheckDescription> {
     let mut v = analytics_optional_checks(CHECKS);
@@ -436,6 +437,15 @@ pub fn check_script_codes(script: &str, shell: Option<Shell>) -> Vec<Code> {
 }
 
 // ---- shellcheck.hs -----------------------------------------------------------
+
+/// shellcheck.hs `rcFileExists`: `doesFileExist` (the path exists, following
+/// symlinks, and is not a directory, so fifos and devices count; `-` is standard
+/// input, never a file), but a dangling symlink also counts. It is a configured
+/// path even though its target is absent, so the rc search stops there and
+/// reading it fails. Shared by the CLI and the language server.
+pub fn rc_file_exists(path: &str) -> bool {
+    path != "-" && std::fs::symlink_metadata(path).is_ok() && !std::path::Path::new(path).is_dir()
+}
 
 /// shellcheck.hs `decodeString`: decode a byte string as UTF-8, falling
 /// back to ISO-8859-1 for each byte that does not start a valid sequence.

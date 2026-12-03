@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Regression tests: the parser's `upper`/`lower`/`letter`/`alphaNum` follow
-// GHC's general-category `Data.Char` predicates (Parser.hs e11f964), not
+// GHC's general-category `Data.Char` predicates (Parser.hs 5e068a5), not
 // Rust's derived Uppercase/Lowercase/Alphabetic properties. Expected output
-// was taken from ShellCheck e11f964.
+// was taken from ShellCheck e11f964 (the predicates are unchanged in 5e068a5).
 
 use shelllint_core::interface::{ParseSpec, mocked_system_interface, new_parse_spec};
 use shelllint_parser::parse_script;

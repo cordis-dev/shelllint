@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSingleQuotedVariables`, lines 1137-1232 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSingleQuotedVariables`, lines 1128-1224 (5e068a5)
 
 use std::sync::LazyLock;
 
@@ -81,6 +81,7 @@ fn is_probably_ok(p: &Params<'_>, t: Id, command_name: &str) -> bool {
         "oc",
         "dpkg-query",
         "jq",
+        "yq",
         "rename",
         "rg",
         "unset",

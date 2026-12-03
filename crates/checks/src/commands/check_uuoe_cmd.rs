@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkUuoeCmd`, lines 835-840 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkUuoeCmd`, lines 945-950 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, token_is_just_command_output};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};

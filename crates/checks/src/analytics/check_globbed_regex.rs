@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkGlobbedRegex`, lines 1454-1460 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkGlobbedRegex`, lines 1446-1452 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_confused_glob_regex};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

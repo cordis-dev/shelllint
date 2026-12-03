@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkShebangParameters`, lines 675-681 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkShebangParameters`, lines 659-665 (5e068a5)
 
 use std::sync::LazyLock;
 

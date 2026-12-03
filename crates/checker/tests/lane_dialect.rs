@@ -98,5 +98,6 @@ fn assoc_odd_count_still_warns() {
 #[test]
 fn rc_false_and_bad_value() {
     assert_eq!(codes(READ_D, false, "modern-dialects=false"), vec![3045]);
-    assert_eq!(codes(READ_D, false, "modern-dialects=maybe"), vec![3045]);
+    // The bad value is reported (SC1146) and ignored.
+    assert_eq!(codes(READ_D, false, "modern-dialects=maybe"), vec![1146, 3045]);
 }

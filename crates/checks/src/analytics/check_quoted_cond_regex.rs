@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkQuotedCondRegex`, lines 1429-1445 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkQuotedCondRegex`, lines 1421-1437 (5e068a5)
 
 use std::sync::LazyLock;
 

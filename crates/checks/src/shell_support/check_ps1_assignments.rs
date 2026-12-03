@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkPS1Assignments`, lines 673-689 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkPS1Assignments`, lines 673-689 (5e068a5)
 
 use std::sync::LazyLock;
 

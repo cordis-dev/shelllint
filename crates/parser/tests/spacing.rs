@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the prop_spacing*/prop_allspacing* tests of ShellCheck src/ShellCheck/Parser.hs (e11f964)
+// Port of the prop_spacing*/prop_allspacing* tests of ShellCheck src/ShellCheck/Parser.hs (5e068a5)
 
 use shelllint_parser::testing::{is_ok, is_warning, named_parser};
 

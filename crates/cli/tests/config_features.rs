@@ -145,9 +145,10 @@ fn severity_invalid_value_is_reported() {
     d.write("a.sh", "#!/bin/sh\ntrue\n");
     d.write(".shellcheckrc", "severity=loud\n");
     // Like every other invalid rc value (e.g. extended-analysis=maybe), the
-    // note is not shown and the key has no effect.
+    // note is reported against the rc file and the key has no effect.
     let o = d.run(&["a.sh"], true);
-    assert_eq!((o.code, o.stdout.as_str()), (0, ""));
+    assert_eq!(o.code, 1, "{}", o.stdout);
+    assert!(has(&o, 1147) && o.stdout.contains(".shellcheckrc:1:10:"), "{}", o.stdout);
     // In a file directive it is reported
     d.write(".shellcheckrc", "");
     d.write("b.sh", "#!/bin/sh\n# shellcheck severity=loud\ntrue\n");
@@ -386,4 +387,14 @@ fn other_unknown_shebangs_are_unchanged() {
     d.write("a.sh", "#!/usr/bin/env nixos-run\n#! nix-shell -i bash\ntrue\n");
     let o = d.run(&["a.sh"], true);
     assert!(has(&o, 1008), "{}", o.stdout);
+}
+
+#[test]
+fn file_level_disable_of_an_rc_note_is_not_reported_unused() {
+    let d = Dir::new();
+    d.write(".shellcheckrc", "foo=bar\n");
+    d.write("a.sh", "#!/bin/sh\n# shellcheck disable=SC1107\necho hi\n");
+    let o = d.run(&["--report-unused-disables", "a.sh"], true);
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    assert!(!has(&o, 1107) && !has(&o, 9006), "{}", o.stdout);
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkBashisms`, lines 249-536 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkBashisms`, lines 249-536 (5e068a5)
 
 use std::collections::HashSet;
 use std::sync::LazyLock;

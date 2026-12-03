@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLoopVariableReassignment`, lines 3461-3485 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLoopVariableReassignment`, lines 3449-3473 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_path_m};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

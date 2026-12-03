@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLoopKeywordScope`, lines 2952-2971 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLoopKeywordScope`, lines 2948-2967 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, Scope, get_path_m, lead_type};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

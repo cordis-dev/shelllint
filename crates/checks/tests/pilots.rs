@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests of the pilot checks, the module checkers of ShellCheck (e11f964)
+// Tests of the pilot checks, the module checkers of ShellCheck (5e068a5)
 // src/ShellCheck/Analytics.hs `checker`, Checks/Commands.hs `checker` and
 // Checks/ShellSupport.hs `checker` run on them, and crates/checks/src/support.rs.
 
@@ -329,7 +329,9 @@ fn grep_codes(s: &str) -> Vec<Code> {
 #[test]
 fn grep_sends_pipefail() {
     assert_eq!(grep_codes("set -o pipefail; cat f | grep -q x"), [2337]);
-    assert_eq!(grep_codes("set -o pipefail; cat f | grep --max-count 1 x"), [2337]);
+    assert_eq!(grep_codes("set -o pipefail; cat f | grep --max-count 1 x"), Vec::<Code>::new());
+    assert_eq!(grep_codes("set -eo pipefail; cat f | grep --max-count 1 x"), [2337]);
+    assert_eq!(grep_codes("set -o pipefail; if cat f | grep --max-count 1 x; then :; fi"), [2337]);
     assert_eq!(grep_codes("cat f | grep -q x"), Vec::<Code>::new());
     assert_eq!(grep_codes("set -o pipefail; grep -q x f | cat"), Vec::<Code>::new());
     assert_eq!(grep_codes("set -o pipefail; cat f | grep -e -q"), Vec::<Code>::new());
@@ -337,21 +339,24 @@ fn grep_sends_pipefail() {
 
 fn exit_codes(s: &str) -> Vec<Code> {
     let p = parse(s);
+    let params = p.params(&spec());
     let mut c = Comments::new();
-    return_or_exit(|id, c| c.err(id, 1, "multi"), |id, c| c.err(id, 2, "invalid"), &p.ast, p.command(), &mut c);
+    return_or_exit(true, &params, p.command(), &mut c);
     codes(&c.into_vec())
 }
 
 #[test]
 fn return_or_exit_classifies_arguments() {
-    assert_eq!(exit_codes("exit 1 2"), [1]);
+    assert_eq!(exit_codes("exit 1 2"), [2241]);
     assert_eq!(exit_codes("exit 255"), Vec::<Code>::new());
-    assert_eq!(exit_codes("exit 256"), [2]);
-    assert_eq!(exit_codes("exit -1"), [2]);
-    assert_eq!(exit_codes("exit 000001"), [2]);
+    assert_eq!(exit_codes("exit 256"), [2340]);
+    assert_eq!(exit_codes("exit -1"), [2340]);
+    assert_eq!(exit_codes("exit 000001"), Vec::<Code>::new());
+    assert_eq!(exit_codes("exit 99999999999999999999999"), [2340]);
     assert_eq!(exit_codes("exit $x"), Vec::<Code>::new());
     assert_eq!(exit_codes("exit $((a))"), Vec::<Code>::new());
-    assert_eq!(exit_codes("exit \"$x\"y"), [2]);
+    assert_eq!(exit_codes("exit \"$x\"y"), [2242]);
+    assert_eq!(exit_codes("exit ''"), [2242]);
     assert_eq!(exit_codes("exit"), Vec::<Code>::new());
 }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkFunctionsUsedExternally`, lines 2454-2506 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkFunctionsUsedExternally`, lines 2448-2500 (5e068a5)
 
 use std::collections::BTreeMap;
 

@@ -28,6 +28,7 @@ use std::rc::Rc;
 use shelllint_core::ast::{FunctionKeyword, FunctionParentheses, Id, Token};
 use shelllint_core::interface::Severity::ErrorC;
 
+use crate::area_commands::BackgroundOperator;
 use crate::engine::{P, PR, SourcePos};
 
 /// DIVERGENCE: zsh extension. Where the `()` pairs and the newlines sit in one
@@ -95,7 +96,7 @@ impl<'a> P<'a> {
 
     /// `&|` or `&!` as a command separator: a backgrounded command (the job
     /// is also disowned, which the analysis does not model).
-    pub(crate) fn zsh_disown_separator(&mut self) -> PR<Option<(char, (SourcePos, SourcePos))>> {
+    pub(crate) fn zsh_disown_separator(&mut self) -> PR<Option<(Option<BackgroundOperator>, (SourcePos, SourcePos))>> {
         let start = self.get_position();
         // zsh also takes `&;`, `&|;` and `&!;` (the `;` is redundant, and the
         // next command may be missing: `{ cat &|; }`)
@@ -133,7 +134,7 @@ impl<'a> P<'a> {
             })?;
         }
         self.spacing()?;
-        Ok(Some(('&', (start, end))))
+        Ok(Some((Some(BackgroundOperator::Ampersand), (start, end))))
     }
 
     // ---- C03 and C11: word parts ----------------------------------------

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedParameterExpansionPattern`, lines 4917-4937 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedParameterExpansionPattern`, lines 4911-4931 (5e068a5)
 
 use crate::support::surround_with;
 use shelllint_analyzer::analyzerlib::{Comments, Params};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Formatter/JSON.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Formatter/JSON.hs (5e068a5)
 //
 // DIVERGENCE: JSON is written by hand instead of through serde_json so that
 // key order and escaping match Aeson byte for byte: comments use the

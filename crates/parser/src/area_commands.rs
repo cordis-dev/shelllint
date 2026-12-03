@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 2054-2438:
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 2099-2508:
 // separators, simple commands, `source`, pipelines, and/or lists, terms.
 
 use shelllint_core::ast::{Annotation, Ast, Id, Token};
 use shelllint_core::astlib::{get_literal_string, get_word_parts, is_string_expansion};
 use shelllint_core::interface::Severity::{ErrorC, InfoC, WarningC};
+use shelllint_core::interface::Shell;
 
 use crate::engine::{P, PR, SourcePos, is_alpha};
 use crate::state::Context;
@@ -16,6 +17,12 @@ type SuffixReader<'a> = fn(&mut P<'a>) -> PR<Vec<Id>>;
 /// Maximum number of `source` expansions per script that behave exactly like
 /// upstream; see the DIVERGENCE in `read_source`.
 const SOURCE_EXPANSION_BUDGET: u32 = 512;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum BackgroundOperator {
+    Ampersand,
+    Coprocess,
+}
 
 impl<'a> P<'a> {
     pub(crate) fn read_newline_list(&mut self) -> PR<String> {
@@ -40,8 +47,8 @@ impl<'a> P<'a> {
         self.optional(|p| p.read_newline_list())
     }
 
-    /// The separator char and its (start, end) span.
-    pub(crate) fn read_separator_op(&mut self) -> PR<(char, (SourcePos, SourcePos))> {
+    /// The separator (`None` for `;`) and its (start, end) span.
+    pub(crate) fn read_separator_op(&mut self) -> PR<(Option<BackgroundOperator>, (SourcePos, SourcePos))> {
         self.not_followed_by2(|p| p.alt(|p| p.g_and_if().map(drop), |p| p.read_case_separator().map(drop)))?;
         self.not_followed_by2(|p| p.string("&>"))?;
         let start = self.get_position();
@@ -52,6 +59,7 @@ impl<'a> P<'a> {
         }
         let f = alt!(
             self,
+            |p: &mut Self| p.read_ksh_coprocess_op().map(|()| Some(BackgroundOperator::Coprocess)),
             |p: &mut Self| p.try_(|p| {
                 let pos = p.get_position();
                 p.char_('&')?;
@@ -87,14 +95,21 @@ impl<'a> P<'a> {
                 // In case statements we might have foo & ;;
                 p.not_followed_by2(|p| p.char_(';'))?;
                 p.parse_problem_at(pos, ErrorC, 1045, "It's not 'foo &; bar', just 'foo & bar'.");
-                Ok('&')
+                Ok(Some(BackgroundOperator::Ampersand))
             }),
-            |p: &mut Self| p.char_(';'),
-            |p: &mut Self| p.char_('&'),
+            |p: &mut Self| p.char_(';').map(|_| None),
+            |p: &mut Self| p.char_('&').map(|_| Some(BackgroundOperator::Ampersand)),
         )?;
         let end = self.get_position();
         self.spacing()?;
         Ok((f, (start, end)))
+    }
+
+    /// In Ksh, |& terminates the preceding and-or list, like &.
+    pub(crate) fn read_ksh_coprocess_op(&mut self) -> PR<()> {
+        let shell = self.env.dialect;
+        self.guard(shell == Shell::Ksh)?;
+        self.try_(|p| p.string("|&")).map(drop)
     }
 
     pub(crate) fn read_sequential_sep(&mut self) -> PR<()> {
@@ -107,7 +122,7 @@ impl<'a> P<'a> {
         )
     }
 
-    pub(crate) fn read_separator(&mut self) -> PR<(char, (SourcePos, SourcePos))> {
+    pub(crate) fn read_separator(&mut self) -> PR<(Option<BackgroundOperator>, (SourcePos, SourcePos))> {
         self.alt(
             |p| {
                 let separator = p.read_separator_op()?;
@@ -118,7 +133,7 @@ impl<'a> P<'a> {
                 let start = p.get_position();
                 p.read_newline_list()?;
                 let end = p.get_position();
-                Ok(('\n', (start, end)))
+                Ok((None, (start, end)))
             },
         )
     }
@@ -141,27 +156,28 @@ impl<'a> P<'a> {
 
                 Some(cmd) => {
                     p.validate_command(cmd);
+                    let cmd_literal = p.command_literal(cmd);
                     // We have to ignore possible parsing problems from the lookAhead parser
+                    // Only look ahead after `builtin`: parsing every first argument twice doubles the work per nested $(..)
                     // DIVERGENCE: the lookahead's tokens are rolled back out of
                     // the arena, so the only thing `isCommand` needs from the
                     // first argument (its literal name) is extracted inside it.
-                    let first_argument = p.ignore_problems_of(|p| {
-                        p.option_maybe(|p| {
-                            p.try_(|p| {
-                                p.look_ahead(|p| {
-                                    let w = p.read_cmd_word()?;
-                                    Ok(p.command_literal(w))
+                    let first_argument = if is_command(&cmd_literal, &["builtin"]) {
+                        p.ignore_problems_of(|p| {
+                            p.option_maybe(|p| {
+                                p.try_(|p| {
+                                    p.look_ahead(|p| {
+                                        let w = p.read_cmd_word()?;
+                                        Ok(p.command_literal(w))
+                                    })
                                 })
                             })
-                        })
-                    })?;
-                    let cmd_literal = p.command_literal(cmd);
-                    // If `export` or other modifier commands are called with `builtin` we have to look at the first argument
-                    let chosen = if is_command(&cmd_literal, &["builtin"]) {
-                        first_argument.unwrap_or_else(|| cmd_literal.clone())
+                        })?
                     } else {
-                        cmd_literal.clone()
+                        None
                     };
+                    // If `export` or other modifier commands are called with `builtin` we have to look at the first argument
+                    let chosen = first_argument.unwrap_or_else(|| cmd_literal.clone());
                     let table: [(&[&str], SuffixReader<'a>); 4] = [
                         (&["declare", "export", "local", "readonly", "typeset"], Self::read_modifier_suffix),
                         (&["time"], Self::read_time_suffix),
@@ -555,8 +571,12 @@ impl<'a> P<'a> {
         }
     }
 
-    fn transform_with_separator(&mut self, i: Id, sep: char, current: Id) -> Id {
-        if sep == '&' { self.node(i, Token::T_Backgrounded(current)) } else { current }
+    fn transform_with_separator(&mut self, i: Id, sep: Option<BackgroundOperator>, current: Id) -> Id {
+        match sep {
+            Some(BackgroundOperator::Ampersand) => self.node(i, Token::T_Backgrounded(current)),
+            Some(BackgroundOperator::Coprocess) => self.node(i, Token::T_KshCoprocess(current)),
+            None => current,
+        }
     }
 
     pub(crate) fn read_pipe_sequence(&mut self) -> PR<Id> {
@@ -590,6 +610,7 @@ impl<'a> P<'a> {
 
     pub(crate) fn read_pipe(&mut self) -> PR<Id> {
         self.not_followed_by2(|p| p.g_or_if())?;
+        self.not_followed_by2(|p| p.read_ksh_coprocess_op())?;
         let start = self.start_span();
         self.char_('|')?;
         let qualifier = self.alt(|p| p.string("&"), |_| Ok(String::new()))?;

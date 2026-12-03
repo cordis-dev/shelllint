@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs, Checks/Commands.hs and Checks/ShellSupport.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs, Checks/Commands.hs and Checks/ShellSupport.hs (5e068a5)
 //
 // One file per check: `src/<module>/<snake_name>.rs`, each declaring a
 // `pub(crate) static ENTRY: CheckEntry`. The `mod` lines for the module

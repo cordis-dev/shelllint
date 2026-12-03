@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Formatter/Quiet.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Formatter/Quiet.hs (5e068a5)
 
 use std::io::Write;
 

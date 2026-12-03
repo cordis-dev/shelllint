@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Formatter/JSON1.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Formatter/JSON1.hs (5e068a5)
 //
 // DIVERGENCE: see json.rs; the shared comment/fix encoders live there since
 // the Haskell instances are textually identical.

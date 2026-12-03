@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkVariableBraces`, lines 2352-2362 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkVariableBraces`, lines 2346-2356 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, StaticCheckDescription};

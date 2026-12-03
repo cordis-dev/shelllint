@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUuoeVar`, lines 1793-1818 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUuoeVar`, lines 1787-1812 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{
     Comments, Params, is_unqualified_command, token_is_just_command_output,

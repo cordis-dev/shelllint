@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedDollarAt`, lines 976-982 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedDollarAt`, lines 960-966 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{
     Comments, Params, is_quoted_alternative_reference, is_strictly_quote_free,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkUnquotedEchoSpaces`, lines 1455-1474 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkUnquotedEchoSpaces`, lines 1617-1636 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_closest_command_m};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};

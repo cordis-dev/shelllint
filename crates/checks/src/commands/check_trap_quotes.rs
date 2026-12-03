@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkTrapQuotes`, lines 470-482 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkTrapQuotes`, lines 492-515 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};
 use shelllint_core::ast::{Id, Token};
-use shelllint_core::astlib::arguments;
+use shelllint_analyzer::cfg_analysis::{get_incoming_state, variable_must_be_declared_readonly};
+use shelllint_core::astlib::{arguments, is_variable_name, oversimplify};
 
 pub(crate) static ENTRY: CheckEntry = CheckEntry {
     module: "Checks/Commands.hs",
@@ -36,10 +37,24 @@ fn warning(id: Id, c: &mut Comments) {
 
 fn check_expansions(p: &Params<'_>, id: Id, c: &mut Comments) {
     match p.ast.get(id) {
-        Token::T_DollarExpansion(_)
-        | Token::T_Backticked(_)
-        | Token::T_DollarBraced(..)
-        | Token::T_DollarArithmetic(_) => warning(id, c),
+        Token::T_DollarExpansion(_) | Token::T_Backticked(_) | Token::T_DollarArithmetic(_) => warning(id, c),
+        &Token::T_DollarBraced(_, word) => {
+            let name = oversimplify(p.ast, word).concat();
+            if !(is_variable_name(&name) && is_readonly(p, id, &name)) {
+                warning(id, c);
+            }
+        }
         _ => {}
     }
+}
+
+// A readonly variable can never change value, so it doesn't matter
+// whether it's expanded now or when the trap runs.
+fn is_readonly(p: &Params<'_>, id: Id, name: &str) -> bool {
+    (|| {
+        let cfga = p.cfg_analysis.as_deref()?;
+        let state = get_incoming_state(cfga, id)?;
+        variable_must_be_declared_readonly(state, name)
+    })()
+    .unwrap_or(false)
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkQuotesInLiterals`, lines 2374-2429 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkQuotesInLiterals`, lines 2368-2423 (5e068a5)
 
 use std::collections::HashMap;
 use std::sync::LazyLock;

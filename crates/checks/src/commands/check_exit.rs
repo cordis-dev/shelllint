@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkExit`, lines 501-504 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkExit`, lines 580-581 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};
@@ -17,11 +17,5 @@ pub(crate) static ENTRY: CheckEntry = CheckEntry {
 };
 
 fn check_exit(p: &Params<'_>, t: Id, c: &mut Comments) {
-    return_or_exit(
-        |id, c| c.err(id, 2241, "The exit status can only be one integer 0-255. Use stdout for other data."),
-        |id, c| c.err(id, 2242, "Can only exit with status 0-255. Other data should be written to stdout/stderr."),
-        p.ast,
-        t,
-        c,
-    );
+    return_or_exit(true, p, t, c);
 }

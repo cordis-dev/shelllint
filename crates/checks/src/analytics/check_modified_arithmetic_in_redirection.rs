@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkModifiedArithmeticInRedirection`, lines 4371-4399 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkModifiedArithmeticInRedirection`, lines 4364-4392 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

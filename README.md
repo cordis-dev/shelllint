@@ -120,27 +120,28 @@ targeting, experimental zsh support and five extra optional checks. [docs/extens
 ## Compatibility
 
 **Claim:** at upstream commit
-[`e11f964`](https://github.com/koalaman/shellcheck/commit/e11f964f6f2cb0009dd259ec33d563c45aa3453d)
-(`v0.11.0-171-ge11f964`), **2105 of 2105** corpus scripts produce the same set
+[`5e068a5`](https://github.com/koalaman/shellcheck/commit/5e068a5700cfc7e21db525029ec393626d36fbd4)
+(`v0.12.0`), **2250 of 2250** corpus scripts produce the same set
 of SC warning codes as the real ShellCheck binary.
 
 **How it is measured:**
 
 1. **Corpus.** `tools/extract_corpus.py` extracts every `prop_` unit test from
    ShellCheck's Haskell source into `corpus/tests.jsonl`. The source is
-   `reference/shellcheck`, a git submodule pinned to `e11f964`. There are
-   2,334 records: per-token checks, whole-script checks, exact-code tests,
+   `reference/shellcheck`, a git submodule pinned to `5e068a5`. There are
+   2,508 records: per-token checks, whole-script checks, exact-code tests,
    parser tests and unit tests.
 2. **Oracle.** `tools/validate_corpus.py` runs every runnable script through the
    real ShellCheck binary and stores the warning codes it reports on each
-   record, as `oracle_codes`. The binary comes from the `koalaman/shellcheck`
-   Docker image, which reported the same version as the pinned source. The
-   stored corpus already holds these results, so the gates do not need Docker.
+   record, as `oracle_codes`. The binary comes from the
+   `koalaman/shellcheck:v0.12.0` container image, the release of the pinned
+   source. The stored corpus already holds these results, so the gates do not
+   need a container.
 3. **Unit gate.** `shelllint-conformance report` runs each ported check
    against its own upstream tests, of the form "this check fires on this
    snippet" or "this check stays silent on that one". Current result: pass
-   2105, fail 0.
-4. **Parity gate.** `shelllint-conformance parity` takes each of the 2,105
+   2250, fail 0.
+4. **Parity gate.** `shelllint-conformance parity` takes each of the 2,250
    scripts that have oracle data and runs it through the complete pipeline:
    the parser, the analyzer, every check, directives and filtering. It then
    compares the resulting set of SC codes with the oracle's.
@@ -149,7 +150,7 @@ of SC warning codes as the real ShellCheck binary.
 5. **Full parity gate.** `parity --full` compares the exact, ordered `json1`
    output (every comment's code, level, line, column, end position, message
    and fix) with the oracle's, stored in `corpus/oracle-full.jsonl`. Current
-   result: 2105 of 2105 identical.
+   result: 2250 of 2250 identical.
 
 ```bash
 cargo run -q -p shelllint-conformance -- report
@@ -232,7 +233,7 @@ A Cargo workspace whose crates mirror ShellCheck's Haskell modules:
 Other directories:
 
 - `reference/shellcheck`: the upstream source, as a submodule pinned to
-  `e11f964`.
+  `5e068a5` (v0.12.0).
 - `corpus/`: the extracted tests, the oracle results, the check manifest and
   the parity baseline.
 - `tools/`: scripts that extract and validate the corpus and build the manifest.

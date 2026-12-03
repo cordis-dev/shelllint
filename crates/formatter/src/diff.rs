@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Formatter/Diff.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Formatter/Diff.hs (5e068a5)
 //
 // `Data.Algorithm.Diff.getDiff` from the Diff package is ported below.
 //

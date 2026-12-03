@@ -138,7 +138,7 @@ for i, group in enumerate(tasks, 1):
         "codes": sorted({c for u in group for c in u["codes"]}),
     })
 
-json.dump({"source_commit": "e11f964", "tasks": manifest}, open(out, "w"), indent=1)
+json.dump({"source_commit": "5e068a5", "tasks": manifest}, open(out, "w"), indent=1)
 print("registered checks:", len(units))
 print("tasks:", len(manifest), "| cfg tasks:", sum(t["phase"] == "cfg" for t in manifest))
 print("checks with no known codes:", [u["check"] for u in units if not u["codes"]])

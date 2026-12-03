@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the prop_ tests in ShellCheck src/ShellCheck/AnalyzerLib.hs (e11f964),
+// Port of the prop_ tests in ShellCheck src/ShellCheck/AnalyzerLib.hs (5e068a5),
 // plus tests of the check registry (src/api.rs) on hand-built trees.
 //
 use shelllint_analyzer::analyzerlib::*;
@@ -9,6 +9,12 @@ use shelllint_core::ast::{AssignmentMode, Ast, Id, Pos, Token};
 use shelllint_core::interface::*;
 
 // ---- prop_ tests ----
+
+#[test]
+fn supported_shells_resolve() {
+    use shelllint_core::data::{SUPPORTED_SHELL_DIALECTS, shell_for_executable};
+    assert!(SUPPORTED_SHELL_DIALECTS.iter().all(|s| shell_for_executable(s).is_some()));
+}
 
 #[test]
 fn determine_shell0() {
@@ -264,7 +270,11 @@ fn make_parameters_from_shebang_and_spec() {
     assert!(!p.has_allexport && !p.has_noglob && !p.has_inherit_errexit && !p.has_execfail);
     assert!(p.cfg_analysis.is_some());
 
-    let s = AnalysisSpec { shell_type: Some(Shell::Dash), extended_analysis: Some(false), ..spec() };
+    let s = AnalysisSpec {
+        shell_type: Some(Shell::Dash),
+        extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisNone),
+        ..spec()
+    };
     let p = make_parameters(&s, &ast, root);
     assert_eq!(p.shell_type, Shell::Dash);
     assert!(p.shell_type_specified && p.has_inherit_errexit && !p.has_lastpipe);

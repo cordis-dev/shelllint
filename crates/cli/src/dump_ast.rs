@@ -36,7 +36,7 @@ pub(crate) fn run(options: &Options, files: &[String]) -> Status {
     }
     let _ = out.write_all(b"\n");
     let _ = out.flush();
-    status
+    status.max(crate::rc_status(&sys))
 }
 
 fn dump_file(sys: &dyn SystemInterface, options: &Options, filename: &str, out: &mut dyn Write) -> Status {

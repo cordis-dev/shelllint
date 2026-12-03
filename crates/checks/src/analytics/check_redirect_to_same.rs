@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkRedirectToSame`, lines 868-920 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkRedirectToSame`, lines 852-904 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_closest_command, make_comment};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

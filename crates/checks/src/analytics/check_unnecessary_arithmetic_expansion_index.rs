@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnnecessaryArithmeticExpansionIndex`, lines 5322-5335 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnnecessaryArithmeticExpansionIndex`, lines 5380-5393 (5e068a5)
 
 use crate::support::{fix_unless_risky, fix_with, replace_end, replace_start};
 use shelllint_analyzer::analyzerlib::{Comments, Params};

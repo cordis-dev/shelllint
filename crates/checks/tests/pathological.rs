@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pathological-input tests for single checks of the port of ShellCheck
-// (e11f964); no Haskell counterpart.
+// (5e068a5); no Haskell counterpart.
 //
 // Each test runs one registered check (`testing::run_check`, which parses
 // the script and builds the analysis parameters first) on a generated input

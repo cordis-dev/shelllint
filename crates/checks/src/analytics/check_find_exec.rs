@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkFindExec`, lines 793-828 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkFindExec`, lines 777-812 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{is_command, Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

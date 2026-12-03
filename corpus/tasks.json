@@ -1,5 +1,5 @@
 {
- "source_commit": "e11f964",
+ "source_commit": "5e068a5",
  "tasks": [
   {
    "id": "T001",
@@ -12,8 +12,8 @@
      "registry": "node",
      "order": 21,
      "source_lines": [
-      483,
-      494
+      467,
+      478
      ],
      "lines": 12,
      "codes": [
@@ -39,8 +39,8 @@
      "registry": "node",
      "order": 23,
      "source_lines": [
-      498,
-      501
+      482,
+      485
      ],
      "lines": 4,
      "codes": [
@@ -81,8 +81,8 @@
      "registry": "node",
      "order": 24,
      "source_lines": [
-      509,
-      525
+      493,
+      509
      ],
      "lines": 17,
      "codes": [
@@ -128,8 +128,8 @@
      "registry": "node",
      "order": 44,
      "source_lines": [
-      529,
-      537
+      513,
+      521
      ],
      "lines": 9,
      "codes": [
@@ -169,8 +169,8 @@
      "registry": "node",
      "order": 52,
      "source_lines": [
-      540,
-      561
+      524,
+      545
      ],
      "lines": 22,
      "codes": [
@@ -209,8 +209,8 @@
      "registry": "optional-tree",
      "order": 10,
      "source_lines": [
-      570,
-      578
+      554,
+      562
      ],
      "lines": 9,
      "codes": [
@@ -256,8 +256,8 @@
      "registry": "node",
      "order": 0,
      "source_lines": [
-      600,
-      656
+      584,
+      640
      ],
      "lines": 57,
      "codes": [
@@ -325,8 +325,8 @@
      "registry": "tree",
      "order": 2,
      "source_lines": [
-      675,
-      681
+      659,
+      665
      ],
      "lines": 7,
      "codes": [
@@ -367,8 +367,8 @@
      "registry": "tree",
      "order": 7,
      "source_lines": [
-      700,
-      717
+      684,
+      701
      ],
      "lines": 18,
      "codes": [
@@ -429,8 +429,8 @@
      "registry": "node",
      "order": 1,
      "source_lines": [
-      730,
-      751
+      714,
+      735
      ],
      "lines": 22,
      "codes": [
@@ -487,8 +487,8 @@
      "registry": "node",
      "order": 27,
      "source_lines": [
-      757,
-      767
+      741,
+      751
      ],
      "lines": 11,
      "codes": [
@@ -530,8 +530,8 @@
      "registry": "node",
      "order": 2,
      "source_lines": [
-      771,
-      786
+      755,
+      770
      ],
      "lines": 16,
      "codes": [
@@ -573,8 +573,8 @@
      "registry": "node",
      "order": 28,
      "source_lines": [
-      793,
-      828
+      777,
+      812
      ],
      "lines": 36,
      "codes": [
@@ -619,8 +619,8 @@
      "registry": "node",
      "order": 46,
      "source_lines": [
-      842,
-      857
+      826,
+      841
      ],
      "lines": 16,
      "codes": [
@@ -670,8 +670,8 @@
      "registry": "node",
      "order": 48,
      "source_lines": [
-      868,
-      920
+      852,
+      904
      ],
      "lines": 53,
      "codes": [
@@ -718,8 +718,8 @@
      "registry": "node",
      "order": 3,
      "source_lines": [
-      932,
-      943
+      916,
+      927
      ],
      "lines": 12,
      "codes": [
@@ -767,8 +767,8 @@
      "registry": "node",
      "order": 4,
      "source_lines": [
-      954,
-      964
+      938,
+      948
      ],
      "lines": 11,
      "codes": [
@@ -803,8 +803,8 @@
      "registry": "node",
      "order": 5,
      "source_lines": [
-      976,
-      982
+      960,
+      966
      ],
      "lines": 7,
      "codes": [
@@ -851,12 +851,12 @@
      "module": "Analytics.hs",
      "check": "checkConcatenatedDollarAt",
      "registry": "node",
-     "order": 63,
+     "order": 62,
      "source_lines": [
-      988,
-      997
+      975,
+      987
      ],
-     "lines": 10,
+     "lines": 13,
      "codes": [
       2145
      ],
@@ -865,7 +865,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 63,
+       "order": 62,
        "expr": "checkConcatenatedDollarAt"
       }
      ],
@@ -874,13 +874,16 @@
       "prop_checkConcatenatedDollarAt2",
       "prop_checkConcatenatedDollarAt3",
       "prop_checkConcatenatedDollarAt4",
-      "prop_checkConcatenatedDollarAt5"
+      "prop_checkConcatenatedDollarAt5",
+      "prop_checkConcatenatedDollarAt6",
+      "prop_checkConcatenatedDollarAt7",
+      "prop_checkConcatenatedDollarAt8"
      ],
-     "n_tests": 5
+     "n_tests": 8
     }
    ],
-   "haskell_lines": 10,
-   "n_tests": 5,
+   "haskell_lines": 13,
+   "n_tests": 8,
    "codes": [
     2145
    ]
@@ -894,10 +897,10 @@
      "module": "Analytics.hs",
      "check": "checkArrayAsString",
      "registry": "node",
-     "order": 57,
+     "order": 56,
      "source_lines": [
-      1005,
-      1015
+      995,
+      1005
      ],
      "lines": 11,
      "codes": [
@@ -909,7 +912,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 57,
+       "order": 56,
        "expr": "checkArrayAsString"
       }
      ],
@@ -943,8 +946,8 @@
      "registry": "tree",
      "order": 6,
      "source_lines": [
-      1028,
-      1061
+      1018,
+      1051
      ],
      "lines": 34,
      "codes": [
@@ -997,8 +1000,8 @@
      "registry": "node",
      "order": 6,
      "source_lines": [
-      1069,
-      1090
+      1059,
+      1080
      ],
      "lines": 22,
      "codes": [
@@ -1042,10 +1045,10 @@
      "registry": "node",
      "order": 47,
      "source_lines": [
-      1137,
-      1232
+      1128,
+      1224
      ],
-     "lines": 96,
+     "lines": 97,
      "codes": [
       2016
      ],
@@ -1098,13 +1101,14 @@
       "prop_checkSingleQuotedVariables30",
       "prop_checkSingleQuotedVariables31",
       "prop_checkSingleQuotedVariables32",
-      "prop_checkSingleQuotedVariables33"
+      "prop_checkSingleQuotedVariables33",
+      "prop_checkSingleQuotedVariables34"
      ],
-     "n_tests": 40
+     "n_tests": 41
     }
    ],
-   "haskell_lines": 96,
-   "n_tests": 40,
+   "haskell_lines": 97,
+   "n_tests": 41,
    "codes": [
     2016
    ]
@@ -1120,8 +1124,8 @@
      "registry": "node",
      "order": 7,
      "source_lines": [
-      1238,
-      1242
+      1230,
+      1234
      ],
      "lines": 5,
      "codes": [
@@ -1163,8 +1167,8 @@
      "registry": "node",
      "order": 8,
      "source_lines": [
-      1268,
-      1386
+      1260,
+      1378
      ],
      "lines": 119,
      "codes": [
@@ -1235,8 +1239,8 @@
      "registry": "node",
      "order": 9,
      "source_lines": [
-      1388,
-      1392
+      1380,
+      1384
      ],
      "lines": 5,
      "codes": [
@@ -1262,8 +1266,8 @@
      "registry": "node",
      "order": 10,
      "source_lines": [
-      1395,
-      1399
+      1387,
+      1391
      ],
      "lines": 5,
      "codes": [
@@ -1303,8 +1307,8 @@
      "registry": "node",
      "order": 53,
      "source_lines": [
-      1405,
-      1422
+      1397,
+      1414
      ],
      "lines": 18,
      "codes": [
@@ -1354,8 +1358,8 @@
      "registry": "node",
      "order": 26,
      "source_lines": [
-      1429,
-      1445
+      1421,
+      1437
      ],
      "lines": 17,
      "codes": [
@@ -1398,8 +1402,8 @@
      "registry": "node",
      "order": 30,
      "source_lines": [
-      1454,
-      1460
+      1446,
+      1452
      ],
      "lines": 7,
      "codes": [
@@ -1444,8 +1448,8 @@
      "registry": "node",
      "order": 22,
      "source_lines": [
-      1474,
-      1488
+      1466,
+      1480
      ],
      "lines": 15,
      "codes": [
@@ -1497,8 +1501,8 @@
      "registry": "node",
      "order": 11,
      "source_lines": [
-      1498,
-      1520
+      1490,
+      1512
      ],
      "lines": 23,
      "codes": [
@@ -1546,8 +1550,8 @@
      "registry": "node",
      "order": 12,
      "source_lines": [
-      1528,
-      1539
+      1520,
+      1531
      ],
      "lines": 12,
      "codes": [
@@ -1583,8 +1587,8 @@
      "registry": "node",
      "order": 13,
      "source_lines": [
-      1553,
-      1557
+      1545,
+      1549
      ],
      "lines": 5,
      "codes": [
@@ -1629,8 +1633,8 @@
      "registry": "node",
      "order": 14,
      "source_lines": [
-      1575,
-      1593
+      1567,
+      1585
      ],
      "lines": 19,
      "codes": [
@@ -1684,8 +1688,8 @@
      "registry": "node",
      "order": 15,
      "source_lines": [
-      1597,
-      1604
+      1589,
+      1596
      ],
      "lines": 8,
      "codes": [
@@ -1725,8 +1729,8 @@
      "registry": "node",
      "order": 16,
      "source_lines": [
-      1612,
-      1628
+      1604,
+      1620
      ],
      "lines": 17,
      "codes": [
@@ -1774,8 +1778,8 @@
      "registry": "node",
      "order": 17,
      "source_lines": [
-      1632,
-      1643
+      1624,
+      1635
      ],
      "lines": 12,
      "codes": [
@@ -1815,8 +1819,8 @@
      "registry": "node",
      "order": 18,
      "source_lines": [
-      1651,
-      1662
+      1643,
+      1654
      ],
      "lines": 12,
      "codes": [
@@ -1860,8 +1864,8 @@
      "registry": "node",
      "order": 19,
      "source_lines": [
-      1675,
-      1712
+      1667,
+      1704
      ],
      "lines": 38,
      "codes": [
@@ -1911,8 +1915,8 @@
      "registry": "node",
      "order": 20,
      "source_lines": [
-      1733,
-      1770
+      1725,
+      1762
      ],
      "lines": 38,
      "codes": [
@@ -1965,8 +1969,8 @@
      "registry": "node",
      "order": 29,
      "source_lines": [
-      1776,
-      1783
+      1770,
+      1777
      ],
      "lines": 8,
      "codes": [
@@ -1987,13 +1991,15 @@
       "prop_checkValidCondOps2",
       "prop_checkValidCondOps2a",
       "prop_checkValidCondOps3",
-      "prop_checkValidCondOps4"
+      "prop_checkValidCondOps4",
+      "prop_checkValidCondOps5",
+      "prop_checkValidCondOps6"
      ],
-     "n_tests": 5
+     "n_tests": 7
     }
    ],
    "haskell_lines": 8,
-   "n_tests": 5,
+   "n_tests": 7,
    "codes": [
     2057,
     2058
@@ -2010,8 +2016,8 @@
      "registry": "node",
      "order": 25,
      "source_lines": [
-      1793,
-      1818
+      1787,
+      1812
      ],
      "lines": 26,
      "codes": [
@@ -2057,8 +2063,8 @@
      "registry": "node",
      "order": 31,
      "source_lines": [
-      1823,
-      1839
+      1817,
+      1833
      ],
      "lines": 17,
      "codes": [
@@ -2099,8 +2105,8 @@
      "registry": "node",
      "order": 33,
      "source_lines": [
-      1850,
-      1862
+      1844,
+      1856
      ],
      "lines": 13,
      "codes": [
@@ -2135,8 +2141,8 @@
      "registry": "node",
      "order": 34,
      "source_lines": [
-      1866,
-      1872
+      1860,
+      1866
      ],
      "lines": 7,
      "codes": [
@@ -2177,8 +2183,8 @@
      "registry": "node",
      "order": 32,
      "source_lines": [
-      1885,
-      1945
+      1879,
+      1939
      ],
      "lines": 61,
      "codes": [
@@ -2238,8 +2244,8 @@
      "registry": "node",
      "order": 35,
      "source_lines": [
-      1958,
-      2001
+      1952,
+      1995
      ],
      "lines": 44,
      "codes": [
@@ -2292,8 +2298,8 @@
      "registry": "node",
      "order": 36,
      "source_lines": [
-      2007,
-      2016
+      2001,
+      2010
      ],
      "lines": 10,
      "codes": [
@@ -2323,8 +2329,8 @@
      "registry": "node",
      "order": 37,
      "source_lines": [
-      2019,
-      2024
+      2013,
+      2018
      ],
      "lines": 6,
      "codes": [
@@ -2364,8 +2370,8 @@
      "registry": "node",
      "order": 38,
      "source_lines": [
-      2038,
-      2074
+      2032,
+      2068
      ],
      "lines": 37,
      "codes": [
@@ -2415,8 +2421,8 @@
      "registry": "node",
      "order": 39,
      "source_lines": [
-      2078,
-      2090
+      2072,
+      2084
      ],
      "lines": 13,
      "codes": [
@@ -2446,8 +2452,8 @@
      "registry": "node",
      "order": 40,
      "source_lines": [
-      2093,
-      2096
+      2087,
+      2090
      ],
      "lines": 4,
      "codes": [
@@ -2489,8 +2495,8 @@
      "registry": "node",
      "order": 41,
      "source_lines": [
-      2099,
-      2110
+      2093,
+      2104
      ],
      "lines": 12,
      "codes": [
@@ -2517,8 +2523,8 @@
      "registry": "tree",
      "order": 0,
      "source_lines": [
-      2150,
-      2154
+      2144,
+      2148
      ],
      "lines": 5,
      "codes": [
@@ -2595,10 +2601,10 @@
      "module": "Analytics.hs",
      "check": "checkSpacefulnessCfg",
      "registry": "node",
-     "order": 96,
+     "order": 95,
      "source_lines": [
-      2298,
-      2298
+      2292,
+      2292
      ],
      "lines": 1,
      "codes": [
@@ -2609,7 +2615,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 96,
+       "order": 95,
        "expr": "checkSpacefulnessCfg"
       }
      ],
@@ -2701,8 +2707,8 @@
      "registry": "optional-tree",
      "order": 0,
      "source_lines": [
-      2299,
-      2300
+      2293,
+      2294
      ],
      "lines": 2,
      "codes": [
@@ -2745,8 +2751,8 @@
      "registry": "optional-tree",
      "order": 4,
      "source_lines": [
-      2352,
-      2362
+      2346,
+      2356
      ],
      "lines": 11,
      "codes": [
@@ -2789,8 +2795,8 @@
      "registry": "tree",
      "order": 1,
      "source_lines": [
-      2374,
-      2429
+      2368,
+      2423
      ],
      "lines": 56,
      "codes": [
@@ -2840,8 +2846,8 @@
      "registry": "tree",
      "order": 3,
      "source_lines": [
-      2454,
-      2506
+      2448,
+      2500
      ],
      "lines": 53,
      "codes": [
@@ -2892,8 +2898,8 @@
      "registry": "tree",
      "order": 4,
      "source_lines": [
-      2567,
-      2589
+      2561,
+      2583
      ],
      "lines": 23,
      "codes": [
@@ -2989,8 +2995,8 @@
      "registry": "tree",
      "order": 8,
      "source_lines": [
-      2649,
-      2649
+      2645,
+      2645
      ],
      "lines": 1,
      "codes": [
@@ -3069,9 +3075,11 @@
       "prop_checkUnassignedReferences55",
       "prop_checkUnassignedReferences56",
       "prop_checkUnassignedReferences57",
-      "prop_checkUnassignedReferences58"
+      "prop_checkUnassignedReferences58",
+      "prop_checkUnassignedReferences59",
+      "prop_checkUnassignedReferences60"
      ],
-     "n_tests": 58
+     "n_tests": 60
     },
     {
      "module": "Analytics.hs",
@@ -3079,8 +3087,8 @@
      "registry": "node",
      "order": 42,
      "source_lines": [
-      2743,
-      2760
+      2739,
+      2756
      ],
      "lines": 18,
      "codes": [
@@ -3109,7 +3117,7 @@
     }
    ],
    "haskell_lines": 19,
-   "n_tests": 66,
+   "n_tests": 68,
    "codes": [
     2035,
     2154
@@ -3126,8 +3134,8 @@
      "registry": "node",
      "order": 43,
      "source_lines": [
-      2777,
-      2846
+      2773,
+      2842
      ],
      "lines": 70,
      "codes": [
@@ -3179,8 +3187,8 @@
      "registry": "node",
      "order": 49,
      "source_lines": [
-      2849,
-      2868
+      2845,
+      2864
      ],
      "lines": 20,
      "codes": [
@@ -3221,8 +3229,8 @@
      "registry": "node",
      "order": 45,
      "source_lines": [
-      2878,
-      2912
+      2874,
+      2908
      ],
      "lines": 35,
      "codes": [
@@ -3270,8 +3278,8 @@
      "registry": "node",
      "order": 51,
      "source_lines": [
-      2921,
-      2944
+      2917,
+      2940
      ],
      "lines": 24,
      "codes": [
@@ -3316,8 +3324,8 @@
      "registry": "node",
      "order": 50,
      "source_lines": [
-      2952,
-      2971
+      2948,
+      2967
      ],
      "lines": 20,
      "codes": [
@@ -3365,8 +3373,8 @@
      "registry": "node",
      "order": 54,
      "source_lines": [
-      2975,
-      2995
+      2971,
+      2991
      ],
      "lines": 21,
      "codes": [
@@ -3406,52 +3414,12 @@
    "checks": [
     {
      "module": "Analytics.hs",
-     "check": "checkStderrPipe",
-     "registry": "node",
-     "order": 55,
-     "source_lines": [
-      2998,
-      3006
-     ],
-     "lines": 9,
-     "codes": [
-      2118
-     ],
-     "codes_inferred": false,
-     "uses_cfg": false,
-     "registrations": [
-      {
-       "registry": "node",
-       "order": 55,
-       "expr": "checkStderrPipe"
-      }
-     ],
-     "tests": [
-      "prop_checkStderrPipe1",
-      "prop_checkStderrPipe2"
-     ],
-     "n_tests": 2
-    }
-   ],
-   "haskell_lines": 9,
-   "n_tests": 2,
-   "codes": [
-    2118
-   ]
-  },
-  {
-   "id": "T062",
-   "module": "Analytics.hs",
-   "phase": "checks",
-   "checks": [
-    {
-     "module": "Analytics.hs",
      "check": "checkUnpassedInFunctions",
      "registry": "tree",
      "order": 5,
      "source_lines": [
-      3025,
-      3107
+      3010,
+      3092
      ],
      "lines": 83,
      "codes": [
@@ -3498,7 +3466,7 @@
    ]
   },
   {
-   "id": "T063",
+   "id": "T062",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3506,10 +3474,10 @@
      "module": "Analytics.hs",
      "check": "checkOverridingPath",
      "registry": "node",
-     "order": 56,
+     "order": 55,
      "source_lines": [
-      3116,
-      3127
+      3101,
+      3112
      ],
      "lines": 12,
      "codes": [
@@ -3520,7 +3488,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 56,
+       "order": 55,
        "expr": "checkOverridingPath"
       }
      ],
@@ -3544,7 +3512,7 @@
    ]
   },
   {
-   "id": "T064",
+   "id": "T063",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3552,12 +3520,12 @@
      "module": "Analytics.hs",
      "check": "checkTildeInPath",
      "registry": "node",
-     "order": 64,
+     "order": 63,
      "source_lines": [
-      3131,
-      3144
+      3123,
+      3132
      ],
-     "lines": 14,
+     "lines": 10,
      "codes": [
       2147
      ],
@@ -3566,37 +3534,30 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 64,
+       "order": 63,
        "expr": "checkTildeInPath"
       }
      ],
      "tests": [
       "prop_checkTildeInPath1",
       "prop_checkTildeInPath2",
-      "prop_checkTildeInPath3"
+      "prop_checkTildeInPath3",
+      "prop_checkTildeInPath4",
+      "prop_checkTildeInPath5",
+      "prop_checkTildeInPath6",
+      "prop_checkTildeInPath7",
+      "prop_checkTildeInPath8"
      ],
-     "n_tests": 3
-    }
-   ],
-   "haskell_lines": 14,
-   "n_tests": 3,
-   "codes": [
-    2147
-   ]
-  },
-  {
-   "id": "T065",
-   "module": "Analytics.hs",
-   "phase": "checks",
-   "checks": [
+     "n_tests": 8
+    },
     {
      "module": "Analytics.hs",
      "check": "checkUnsupported",
      "registry": "node",
-     "order": 58,
+     "order": 57,
      "source_lines": [
-      3149,
-      3158
+      3137,
+      3146
      ],
      "lines": 10,
      "codes": [
@@ -3607,7 +3568,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 58,
+       "order": 57,
        "expr": "checkUnsupported"
       }
      ],
@@ -3620,14 +3581,15 @@
      "n_tests": 4
     }
    ],
-   "haskell_lines": 10,
-   "n_tests": 4,
+   "haskell_lines": 20,
+   "n_tests": 12,
    "codes": [
-    2127
+    2127,
+    2147
    ]
   },
   {
-   "id": "T066",
+   "id": "T064",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3635,10 +3597,10 @@
      "module": "Analytics.hs",
      "check": "checkMultipleAppends",
      "registry": "node",
-     "order": 59,
+     "order": 58,
      "source_lines": [
-      3175,
-      3193
+      3163,
+      3181
      ],
      "lines": 19,
      "codes": [
@@ -3649,7 +3611,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 59,
+       "order": 58,
        "expr": "checkMultipleAppends"
       }
      ],
@@ -3668,7 +3630,7 @@
    ]
   },
   {
-   "id": "T067",
+   "id": "T065",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3676,10 +3638,10 @@
      "module": "Analytics.hs",
      "check": "checkSuspiciousIFS",
      "registry": "node",
-     "order": 60,
+     "order": 59,
      "source_lines": [
-      3197,
-      3215
+      3185,
+      3203
      ],
      "lines": 19,
      "codes": [
@@ -3690,7 +3652,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 60,
+       "order": 59,
        "expr": "checkSuspiciousIFS"
       }
      ],
@@ -3709,7 +3671,7 @@
    ]
   },
   {
-   "id": "T068",
+   "id": "T066",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3717,10 +3679,10 @@
      "module": "Analytics.hs",
      "check": "checkShouldUseGrepQ",
      "registry": "node",
-     "order": 61,
+     "order": 60,
      "source_lines": [
-      3222,
-      3251
+      3210,
+      3239
      ],
      "lines": 30,
      "codes": [
@@ -3731,7 +3693,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 61,
+       "order": 60,
        "expr": "checkShouldUseGrepQ"
       }
      ],
@@ -3753,7 +3715,7 @@
    ]
   },
   {
-   "id": "T069",
+   "id": "T067",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3761,10 +3723,10 @@
      "module": "Analytics.hs",
      "check": "checkTestArgumentSplitting",
      "registry": "node",
-     "order": 62,
+     "order": 61,
      "source_lines": [
-      3273,
-      3351
+      3261,
+      3339
      ],
      "lines": 79,
      "codes": [
@@ -3784,7 +3746,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 62,
+       "order": 61,
        "expr": "checkTestArgumentSplitting"
       }
      ],
@@ -3830,7 +3792,7 @@
    ]
   },
   {
-   "id": "T070",
+   "id": "T068",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3838,10 +3800,10 @@
      "module": "Analytics.hs",
      "check": "checkReadWithoutR",
      "registry": "node",
-     "order": 65,
+     "order": 64,
      "source_lines": [
-      3358,
-      3369
+      3346,
+      3357
      ],
      "lines": 12,
      "codes": [
@@ -3852,7 +3814,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 65,
+       "order": 64,
        "expr": "checkReadWithoutR"
       }
      ],
@@ -3874,7 +3836,7 @@
    ]
   },
   {
-   "id": "T071",
+   "id": "T069",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3882,10 +3844,10 @@
      "module": "Analytics.hs",
      "check": "checkCpLegacyR",
      "registry": "node",
-     "order": 66,
+     "order": 65,
      "source_lines": [
-      3372,
-      3380
+      3360,
+      3368
      ],
      "lines": 9,
      "codes": [
@@ -3896,7 +3858,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 66,
+       "order": 65,
        "expr": "checkCpLegacyR"
       }
      ],
@@ -3914,7 +3876,7 @@
    ]
   },
   {
-   "id": "T072",
+   "id": "T070",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3924,8 +3886,8 @@
      "registry": "tree",
      "order": 9,
      "source_lines": [
-      3421,
-      3456
+      3409,
+      3444
      ],
      "lines": 36,
      "codes": [
@@ -3991,7 +3953,7 @@
    ]
   },
   {
-   "id": "T073",
+   "id": "T071",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -3999,10 +3961,10 @@
      "module": "Analytics.hs",
      "check": "checkLoopVariableReassignment",
      "registry": "node",
-     "order": 67,
+     "order": 66,
      "source_lines": [
-      3461,
-      3485
+      3449,
+      3473
      ],
      "lines": 25,
      "codes": [
@@ -4014,7 +3976,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 67,
+       "order": 66,
        "expr": "checkLoopVariableReassignment"
       }
      ],
@@ -4035,7 +3997,7 @@
    ]
   },
   {
-   "id": "T074",
+   "id": "T072",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4043,10 +4005,10 @@
      "module": "Analytics.hs",
      "check": "checkTrailingBracket",
      "registry": "node",
-     "order": 68,
+     "order": 67,
      "source_lines": [
-      3491,
-      3510
+      3479,
+      3498
      ],
      "lines": 20,
      "codes": [
@@ -4057,7 +4019,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 68,
+       "order": 67,
        "expr": "checkTrailingBracket"
       }
      ],
@@ -4078,7 +4040,7 @@
    ]
   },
   {
-   "id": "T075",
+   "id": "T073",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4086,10 +4048,10 @@
      "module": "Analytics.hs",
      "check": "checkReturnAgainstZero",
      "registry": "node",
-     "order": 69,
+     "order": 68,
      "source_lines": [
-      3533,
-      3599
+      3521,
+      3587
      ],
      "lines": 67,
      "codes": [
@@ -4100,7 +4062,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 69,
+       "order": 68,
        "expr": "checkReturnAgainstZero"
       }
      ],
@@ -4138,7 +4100,7 @@
    ]
   },
   {
-   "id": "T076",
+   "id": "T074",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4146,10 +4108,10 @@
      "module": "Analytics.hs",
      "check": "checkRedirectedNowhere",
      "registry": "node",
-     "order": 70,
+     "order": 69,
      "source_lines": [
-      3608,
-      3632
+      3596,
+      3620
      ],
      "lines": 25,
      "codes": [
@@ -4161,7 +4123,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 70,
+       "order": 69,
        "expr": "checkRedirectedNowhere"
       }
      ],
@@ -4186,7 +4148,7 @@
    ]
   },
   {
-   "id": "T077",
+   "id": "T075",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4196,8 +4158,8 @@
      "registry": "tree",
      "order": 10,
      "source_lines": [
-      3646,
-      3677
+      3634,
+      3665
      ],
      "lines": 32,
      "codes": [
@@ -4241,7 +4203,7 @@
    ]
   },
   {
-   "id": "T078",
+   "id": "T076",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4249,10 +4211,10 @@
      "module": "Analytics.hs",
      "check": "checkUnmatchableCases",
      "registry": "node",
-     "order": 71,
+     "order": 70,
      "source_lines": [
-      3687,
-      3729
+      3675,
+      3717
      ],
      "lines": 43,
      "codes": [
@@ -4266,7 +4228,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 71,
+       "order": 70,
        "expr": "checkUnmatchableCases"
       }
      ],
@@ -4294,7 +4256,7 @@
    ]
   },
   {
-   "id": "T079",
+   "id": "T077",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4302,10 +4264,10 @@
      "module": "Analytics.hs",
      "check": "checkSubshellAsTest",
      "registry": "node",
-     "order": 72,
+     "order": 71,
      "source_lines": [
-      3737,
-      3757
+      3725,
+      3745
      ],
      "lines": 21,
      "codes": [
@@ -4317,7 +4279,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 72,
+       "order": 71,
        "expr": "checkSubshellAsTest"
       }
      ],
@@ -4341,7 +4303,7 @@
    ]
   },
   {
-   "id": "T080",
+   "id": "T078",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4349,10 +4311,10 @@
      "module": "Analytics.hs",
      "check": "checkSplittingInArrays",
      "registry": "node",
-     "order": 73,
+     "order": 72,
      "source_lines": [
-      3766,
-      3794
+      3754,
+      3782
      ],
      "lines": 29,
      "codes": [
@@ -4364,7 +4326,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 73,
+       "order": 72,
        "expr": "checkSplittingInArrays"
       }
      ],
@@ -4389,7 +4351,7 @@
    ]
   },
   {
-   "id": "T081",
+   "id": "T079",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4397,10 +4359,10 @@
      "module": "Analytics.hs",
      "check": "checkRedirectionToNumber",
      "registry": "node",
-     "order": 74,
+     "order": 73,
      "source_lines": [
-      3799,
-      3805
+      3787,
+      3793
      ],
      "lines": 7,
      "codes": [
@@ -4411,7 +4373,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 74,
+       "order": 73,
        "expr": "checkRedirectionToNumber"
       }
      ],
@@ -4427,10 +4389,10 @@
      "module": "Analytics.hs",
      "check": "checkGlobAsCommand",
      "registry": "node",
-     "order": 75,
+     "order": 74,
      "source_lines": [
-      3809,
-      3815
+      3797,
+      3803
      ],
      "lines": 7,
      "codes": [
@@ -4441,7 +4403,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 75,
+       "order": 74,
        "expr": "checkGlobAsCommand"
       }
      ],
@@ -4461,7 +4423,7 @@
    ]
   },
   {
-   "id": "T082",
+   "id": "T080",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4469,10 +4431,10 @@
      "module": "Analytics.hs",
      "check": "checkFlagAsCommand",
      "registry": "node",
-     "order": 76,
+     "order": 75,
      "source_lines": [
-      3820,
-      3826
+      3808,
+      3814
      ],
      "lines": 7,
      "codes": [
@@ -4483,7 +4445,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 76,
+       "order": 75,
        "expr": "checkFlagAsCommand"
       }
      ],
@@ -4499,10 +4461,10 @@
      "module": "Analytics.hs",
      "check": "checkEmptyCondition",
      "registry": "node",
-     "order": 77,
+     "order": 76,
      "source_lines": [
-      3829,
-      3832
+      3817,
+      3820
      ],
      "lines": 4,
      "codes": [
@@ -4513,7 +4475,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 77,
+       "order": 76,
        "expr": "checkEmptyCondition"
       }
      ],
@@ -4532,7 +4494,7 @@
    ]
   },
   {
-   "id": "T083",
+   "id": "T081",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4540,10 +4502,10 @@
      "module": "Analytics.hs",
      "check": "checkPipeToNowhere",
      "registry": "node",
-     "order": 78,
+     "order": 77,
      "source_lines": [
-      3856,
-      4022
+      3844,
+      4010
      ],
      "lines": 167,
      "codes": [
@@ -4558,7 +4520,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 78,
+       "order": 77,
        "expr": "checkPipeToNowhere"
       }
      ],
@@ -4599,7 +4561,7 @@
    ]
   },
   {
-   "id": "T084",
+   "id": "T082",
    "module": "Analytics.hs",
    "phase": "cfg",
    "checks": [
@@ -4609,10 +4571,10 @@
      "registry": "tree",
      "order": 11,
      "source_lines": [
-      4034,
-      4065
+      4024,
+      4058
      ],
-     "lines": 32,
+     "lines": 35,
      "codes": [
       2218
      ],
@@ -4636,19 +4598,21 @@
       "prop_checkUseBeforeDefinition8",
       "prop_checkUseBeforeDefinition9",
       "prop_checkUseBeforeDefinition10",
-      "prop_checkUseBeforeDefinition11"
+      "prop_checkUseBeforeDefinition11",
+      "prop_checkUseBeforeDefinition12",
+      "prop_checkUseBeforeDefinition13"
      ],
-     "n_tests": 11
+     "n_tests": 13
     }
    ],
-   "haskell_lines": 32,
-   "n_tests": 11,
+   "haskell_lines": 35,
+   "n_tests": 13,
    "codes": [
     2218
    ]
   },
   {
-   "id": "T085",
+   "id": "T083",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4656,10 +4620,10 @@
      "module": "Analytics.hs",
      "check": "checkForLoopGlobVariables",
      "registry": "node",
-     "order": 79,
+     "order": 78,
      "source_lines": [
-      4069,
-      4080
+      4062,
+      4073
      ],
      "lines": 12,
      "codes": [
@@ -4670,7 +4634,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 79,
+       "order": 78,
        "expr": "checkForLoopGlobVariables"
       }
      ],
@@ -4689,7 +4653,7 @@
    ]
   },
   {
-   "id": "T086",
+   "id": "T084",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4697,10 +4661,10 @@
      "module": "Analytics.hs",
      "check": "checkSubshelledTests",
      "registry": "node",
-     "order": 80,
+     "order": 79,
      "source_lines": [
-      4090,
-      4167
+      4083,
+      4160
      ],
      "lines": 78,
      "codes": [
@@ -4713,7 +4677,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 80,
+       "order": 79,
        "expr": "checkSubshelledTests"
       }
      ],
@@ -4739,7 +4703,7 @@
    ]
   },
   {
-   "id": "T087",
+   "id": "T085",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4749,8 +4713,8 @@
      "registry": "optional-tree",
      "order": 2,
      "source_lines": [
-      4183,
-      4239
+      4176,
+      4232
      ],
      "lines": 57,
      "codes": [
@@ -4797,7 +4761,7 @@
    ]
   },
   {
-   "id": "T088",
+   "id": "T086",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4805,10 +4769,10 @@
      "module": "Analytics.hs",
      "check": "checkRedirectionToCommand",
      "registry": "node",
-     "order": 81,
+     "order": 80,
      "source_lines": [
-      4243,
-      4249
+      4236,
+      4242
      ],
      "lines": 7,
      "codes": [
@@ -4819,7 +4783,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 81,
+       "order": 80,
        "expr": "checkRedirectionToCommand"
       }
      ],
@@ -4838,7 +4802,7 @@
    ]
   },
   {
-   "id": "T089",
+   "id": "T087",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4848,8 +4812,8 @@
      "registry": "optional-tree",
      "order": 1,
      "source_lines": [
-      4256,
-      4272
+      4249,
+      4265
      ],
      "lines": 17,
      "codes": [
@@ -4885,7 +4849,7 @@
    ]
   },
   {
-   "id": "T090",
+   "id": "T088",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4893,10 +4857,10 @@
      "module": "Analytics.hs",
      "check": "checkDollarQuoteParen",
      "registry": "node",
-     "order": 82,
+     "order": 81,
      "source_lines": [
-      4277,
-      4284
+      4270,
+      4277
      ],
      "lines": 8,
      "codes": [
@@ -4907,7 +4871,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 82,
+       "order": 81,
        "expr": "checkDollarQuoteParen"
       }
      ],
@@ -4923,10 +4887,10 @@
      "module": "Analytics.hs",
      "check": "checkTranslatedStringVariable",
      "registry": "node",
-     "order": 84,
+     "order": 83,
      "source_lines": [
-      4290,
-      4298
+      4283,
+      4291
      ],
      "lines": 9,
      "codes": [
@@ -4937,7 +4901,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 84,
+       "order": 83,
        "expr": "checkTranslatedStringVariable"
       }
      ],
@@ -4959,7 +4923,7 @@
    ]
   },
   {
-   "id": "T091",
+   "id": "T089",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -4969,8 +4933,8 @@
      "registry": "optional-tree",
      "order": 3,
      "source_lines": [
-      4303,
-      4315
+      4296,
+      4308
      ],
      "lines": 13,
      "codes": [
@@ -5002,7 +4966,7 @@
    ]
   },
   {
-   "id": "T092",
+   "id": "T090",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5010,10 +4974,10 @@
      "module": "Analytics.hs",
      "check": "checkUselessBang",
      "registry": "node",
-     "order": 83,
+     "order": 82,
      "source_lines": [
-      4326,
-      4363
+      4319,
+      4356
      ],
      "lines": 38,
      "codes": [
@@ -5024,7 +4988,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 83,
+       "order": 82,
        "expr": "checkUselessBang"
       }
      ],
@@ -5050,7 +5014,7 @@
    ]
   },
   {
-   "id": "T093",
+   "id": "T091",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5058,10 +5022,10 @@
      "module": "Analytics.hs",
      "check": "checkModifiedArithmeticInRedirection",
      "registry": "node",
-     "order": 85,
+     "order": 84,
      "source_lines": [
-      4371,
-      4399
+      4364,
+      4392
      ],
      "lines": 29,
      "codes": [
@@ -5072,7 +5036,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 85,
+       "order": 84,
        "expr": "checkModifiedArithmeticInRedirection"
       }
      ],
@@ -5095,7 +5059,7 @@
    ]
   },
   {
-   "id": "T094",
+   "id": "T092",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5105,8 +5069,8 @@
      "registry": "tree",
      "order": 12,
      "source_lines": [
-      4406,
-      4449
+      4399,
+      4442
      ],
      "lines": 44,
      "codes": [
@@ -5141,7 +5105,7 @@
    ]
   },
   {
-   "id": "T095",
+   "id": "T093",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5149,12 +5113,12 @@
      "module": "Analytics.hs",
      "check": "checkBlatantRecursion",
      "registry": "node",
-     "order": 86,
+     "order": 85,
      "source_lines": [
-      4481,
-      4509
+      4474,
+      4503
      ],
-     "lines": 29,
+     "lines": 30,
      "codes": [
       2264
      ],
@@ -5163,7 +5127,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 86,
+       "order": 85,
        "expr": "checkBlatantRecursion"
       }
      ],
@@ -5179,14 +5143,14 @@
      "n_tests": 7
     }
    ],
-   "haskell_lines": 29,
+   "haskell_lines": 30,
    "n_tests": 7,
    "codes": [
     2264
    ]
   },
   {
-   "id": "T096",
+   "id": "T094",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5194,10 +5158,10 @@
      "module": "Analytics.hs",
      "check": "checkBadTestAndOr",
      "registry": "node",
-     "order": 87,
+     "order": 86,
      "source_lines": [
-      4513,
-      4545
+      4507,
+      4539
      ],
      "lines": 33,
      "codes": [
@@ -5209,7 +5173,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 87,
+       "order": 86,
        "expr": "checkBadTestAndOr"
       }
      ],
@@ -5229,7 +5193,7 @@
    ]
   },
   {
-   "id": "T097",
+   "id": "T095",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5237,10 +5201,10 @@
      "module": "Analytics.hs",
      "check": "checkComparisonWithLeadingX",
      "registry": "node",
-     "order": 91,
+     "order": 90,
      "source_lines": [
-      4553,
-      4584
+      4547,
+      4578
      ],
      "lines": 32,
      "codes": [
@@ -5251,7 +5215,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 91,
+       "order": 90,
        "expr": "checkComparisonWithLeadingX"
       }
      ],
@@ -5274,7 +5238,7 @@
    ]
   },
   {
-   "id": "T098",
+   "id": "T096",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5282,10 +5246,10 @@
      "module": "Analytics.hs",
      "check": "checkAssignToSelf",
      "registry": "node",
-     "order": 88,
+     "order": 87,
      "source_lines": [
-      4589,
-      4605
+      4583,
+      4599
      ],
      "lines": 17,
      "codes": [
@@ -5296,7 +5260,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 88,
+       "order": 87,
        "expr": "checkAssignToSelf"
       }
      ],
@@ -5316,7 +5280,7 @@
    ]
   },
   {
-   "id": "T099",
+   "id": "T097",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5324,10 +5288,10 @@
      "module": "Analytics.hs",
      "check": "checkEqualsInCommand",
      "registry": "node",
-     "order": 89,
+     "order": 88,
      "source_lines": [
-      4637,
-      4785
+      4631,
+      4779
      ],
      "lines": 149,
      "codes": [
@@ -5350,7 +5314,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 89,
+       "order": 88,
        "expr": "checkEqualsInCommand"
       }
      ],
@@ -5402,7 +5366,7 @@
    ]
   },
   {
-   "id": "T100",
+   "id": "T098",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5410,10 +5374,10 @@
      "module": "Analytics.hs",
      "check": "checkSecondArgIsComparison",
      "registry": "node",
-     "order": 90,
+     "order": 89,
      "source_lines": [
-      4796,
-      4820
+      4790,
+      4814
      ],
      "lines": 25,
      "codes": [
@@ -5426,7 +5390,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 90,
+       "order": 89,
        "expr": "checkSecondArgIsComparison"
       }
      ],
@@ -5454,7 +5418,7 @@
    ]
   },
   {
-   "id": "T101",
+   "id": "T099",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5462,10 +5426,10 @@
      "module": "Analytics.hs",
      "check": "checkCommandWithTrailingSymbol",
      "registry": "node",
-     "order": 92,
+     "order": 91,
      "source_lines": [
-      4831,
-      4857
+      4825,
+      4851
      ],
      "lines": 27,
      "codes": [
@@ -5479,7 +5443,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 92,
+       "order": 91,
        "expr": "checkCommandWithTrailingSymbol"
       }
      ],
@@ -5507,7 +5471,7 @@
    ]
   },
   {
-   "id": "T102",
+   "id": "T100",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5517,8 +5481,8 @@
      "registry": "optional-tree",
      "order": 6,
      "source_lines": [
-      4864,
-      4895
+      4858,
+      4889
      ],
      "lines": 32,
      "codes": [
@@ -5550,7 +5514,7 @@
    ]
   },
   {
-   "id": "T103",
+   "id": "T101",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5560,8 +5524,8 @@
      "registry": "optional-tree",
      "order": 7,
      "source_lines": [
-      4901,
-      4911
+      4895,
+      4905
      ],
      "lines": 11,
      "codes": [
@@ -5594,7 +5558,7 @@
    ]
   },
   {
-   "id": "T104",
+   "id": "T102",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5602,10 +5566,10 @@
      "module": "Analytics.hs",
      "check": "checkUnquotedParameterExpansionPattern",
      "registry": "node",
-     "order": 93,
+     "order": 92,
      "source_lines": [
-      4917,
-      4937
+      4911,
+      4931
      ],
      "lines": 21,
      "codes": [
@@ -5616,7 +5580,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 93,
+       "order": 92,
        "expr": "checkUnquotedParameterExpansionPattern"
       }
      ],
@@ -5636,7 +5600,7 @@
    ]
   },
   {
-   "id": "T105",
+   "id": "T103",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5646,8 +5610,8 @@
      "registry": "tree",
      "order": 13,
      "source_lines": [
-      4947,
-      5021
+      4941,
+      5015
      ],
      "lines": 75,
      "codes": [
@@ -5684,7 +5648,7 @@
    ]
   },
   {
-   "id": "T106",
+   "id": "T104",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5694,8 +5658,8 @@
      "registry": "optional-tree",
      "order": 8,
      "source_lines": [
-      5041,
-      5082
+      5045,
+      5086
      ],
      "lines": 42,
      "codes": [
@@ -5731,20 +5695,29 @@
       "prop_checkSetESuppressed16",
       "prop_checkSetESuppressed17",
       "prop_checkSetESuppressed18",
-      "prop_checkSetESuppressed19"
+      "prop_checkSetESuppressed19",
+      "prop_checkSetESuppressed20",
+      "prop_checkSetESuppressed21",
+      "prop_checkSetESuppressed22",
+      "prop_checkSetESuppressed23",
+      "prop_checkSetESuppressed24",
+      "prop_checkSetESuppressed24B",
+      "prop_checkSetESuppressed25",
+      "prop_checkSetESuppressed26",
+      "prop_checkSetESuppressed27"
      ],
-     "n_tests": 19
+     "n_tests": 28
     }
    ],
    "haskell_lines": 42,
-   "n_tests": 19,
+   "n_tests": 28,
    "codes": [
     2310,
     2311
    ]
   },
   {
-   "id": "T107",
+   "id": "T105",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5754,8 +5727,8 @@
      "registry": "optional-tree",
      "order": 9,
      "source_lines": [
-      5125,
-      5201
+      5129,
+      5205
      ],
      "lines": 77,
      "codes": [
@@ -5824,7 +5797,7 @@
    ]
   },
   {
-   "id": "T108",
+   "id": "T106",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5832,10 +5805,10 @@
      "module": "Analytics.hs",
      "check": "checkBatsTestDoesNotUseNegation",
      "registry": "node",
-     "order": 94,
+     "order": 93,
      "source_lines": [
-      5216,
-      5240
+      5220,
+      5244
      ],
      "lines": 25,
      "codes": [
@@ -5847,7 +5820,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 94,
+       "order": 93,
        "expr": "checkBatsTestDoesNotUseNegation"
       }
      ],
@@ -5873,7 +5846,7 @@
    ]
   },
   {
-   "id": "T109",
+   "id": "T107",
    "module": "Analytics.hs",
    "phase": "cfg",
    "checks": [
@@ -5881,10 +5854,10 @@
      "module": "Analytics.hs",
      "check": "checkCommandIsUnreachable",
      "registry": "node",
-     "order": 95,
+     "order": 94,
      "source_lines": [
-      5246,
-      5272
+      5257,
+      5283
      ],
      "lines": 27,
      "codes": [
@@ -5896,7 +5869,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 95,
+       "order": 94,
        "expr": "checkCommandIsUnreachable"
       }
      ],
@@ -5905,20 +5878,27 @@
       "prop_checkCommandIsUnreachable2",
       "prop_checkCommandIsUnreachable3",
       "prop_checkCommandIsUnreachable4",
-      "prop_checkCommandIsUnreachable5"
+      "prop_checkCommandIsUnreachable5",
+      "prop_checkCommandIsUnreachable6",
+      "prop_checkCommandIsUnreachable7",
+      "prop_checkCommandIsUnreachable8",
+      "prop_checkCommandIsUnreachable9",
+      "prop_checkCommandIsUnreachable10",
+      "prop_checkCommandIsUnreachable11",
+      "prop_checkCommandIsUnreachable12"
      ],
-     "n_tests": 5
+     "n_tests": 12
     }
    ],
    "haskell_lines": 27,
-   "n_tests": 5,
+   "n_tests": 12,
    "codes": [
     2317,
     2329
    ]
   },
   {
-   "id": "T110",
+   "id": "T108",
    "module": "Analytics.hs",
    "phase": "cfg",
    "checks": [
@@ -5926,12 +5906,12 @@
      "module": "Analytics.hs",
      "check": "checkOverwrittenExitCode",
      "registry": "node",
-     "order": 97,
+     "order": 96,
      "source_lines": [
-      5281,
-      5317
+      5302,
+      5375
      ],
-     "lines": 37,
+     "lines": 74,
      "codes": [
       2319,
       2320
@@ -5941,7 +5921,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 97,
+       "order": 96,
        "expr": "checkOverwrittenExitCode"
       }
      ],
@@ -5951,22 +5931,32 @@
       "prop_checkOverwrittenExitCode3",
       "prop_checkOverwrittenExitCode4",
       "prop_checkOverwrittenExitCode5",
+      "prop_checkOverwrittenExitCode5a",
       "prop_checkOverwrittenExitCode6",
+      "prop_checkOverwrittenExitCode6a",
       "prop_checkOverwrittenExitCode7",
-      "prop_checkOverwrittenExitCode8"
+      "prop_checkOverwrittenExitCode8",
+      "prop_checkOverwrittenExitCode9",
+      "prop_checkOverwrittenExitCode10",
+      "prop_checkOverwrittenExitCode11",
+      "prop_checkOverwrittenExitCode12",
+      "prop_checkOverwrittenExitCode13",
+      "prop_checkOverwrittenExitCode14",
+      "prop_checkOverwrittenExitCode15",
+      "prop_checkOverwrittenExitCode16"
      ],
-     "n_tests": 8
+     "n_tests": 18
     }
    ],
-   "haskell_lines": 37,
-   "n_tests": 8,
+   "haskell_lines": 74,
+   "n_tests": 18,
    "codes": [
     2319,
     2320
    ]
   },
   {
-   "id": "T111",
+   "id": "T109",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -5974,10 +5964,10 @@
      "module": "Analytics.hs",
      "check": "checkUnnecessaryArithmeticExpansionIndex",
      "registry": "node",
-     "order": 98,
+     "order": 97,
      "source_lines": [
-      5322,
-      5335
+      5380,
+      5393
      ],
      "lines": 14,
      "codes": [
@@ -5988,7 +5978,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 98,
+       "order": 97,
        "expr": "checkUnnecessaryArithmeticExpansionIndex"
       }
      ],
@@ -6008,7 +5998,7 @@
    ]
   },
   {
-   "id": "T112",
+   "id": "T110",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -6016,10 +6006,10 @@
      "module": "Analytics.hs",
      "check": "checkUnnecessaryParens",
      "registry": "node",
-     "order": 99,
+     "order": 98,
      "source_lines": [
-      5344,
-      5366
+      5402,
+      5424
      ],
      "lines": 23,
      "codes": [
@@ -6031,7 +6021,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 99,
+       "order": 98,
        "expr": "checkUnnecessaryParens"
       }
      ],
@@ -6056,7 +6046,7 @@
    ]
   },
   {
-   "id": "T113",
+   "id": "T111",
    "module": "Analytics.hs",
    "phase": "cfg",
    "checks": [
@@ -6064,10 +6054,10 @@
      "module": "Analytics.hs",
      "check": "checkPlusEqualsNumber",
      "registry": "node",
-     "order": 100,
+     "order": 99,
      "source_lines": [
-      5376,
-      5406
+      5434,
+      5464
      ],
      "lines": 31,
      "codes": [
@@ -6078,7 +6068,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 100,
+       "order": 99,
        "expr": "checkPlusEqualsNumber"
       }
      ],
@@ -6103,7 +6093,7 @@
    ]
   },
   {
-   "id": "T114",
+   "id": "T112",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -6111,12 +6101,12 @@
      "module": "Analytics.hs",
      "check": "checkExpansionWithRedirection",
      "registry": "node",
-     "order": 101,
+     "order": 100,
      "source_lines": [
-      5415,
-      5442
+      5473,
+      5501
      ],
-     "lines": 28,
+     "lines": 29,
      "codes": [
       2327,
       2328
@@ -6126,7 +6116,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 101,
+       "order": 100,
        "expr": "checkExpansionWithRedirection"
       }
      ],
@@ -6143,7 +6133,7 @@
      "n_tests": 8
     }
    ],
-   "haskell_lines": 28,
+   "haskell_lines": 29,
    "n_tests": 8,
    "codes": [
     2327,
@@ -6151,7 +6141,7 @@
    ]
   },
   {
-   "id": "T115",
+   "id": "T113",
    "module": "Analytics.hs",
    "phase": "checks",
    "checks": [
@@ -6159,10 +6149,10 @@
      "module": "Analytics.hs",
      "check": "checkUnaryTestA",
      "registry": "node",
-     "order": 102,
+     "order": 101,
      "source_lines": [
-      5446,
-      5452
+      5505,
+      5511
      ],
      "lines": 7,
      "codes": [
@@ -6173,7 +6163,7 @@
      "registrations": [
       {
        "registry": "node",
-       "order": 102,
+       "order": 101,
        "expr": "checkUnaryTestA"
       }
      ],
@@ -6192,7 +6182,7 @@
    ]
   },
   {
-   "id": "T116",
+   "id": "T114",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6202,8 +6192,8 @@
      "registry": "command",
      "order": 0,
      "source_lines": [
-      236,
-      255
+      239,
+      258
      ],
      "lines": 20,
      "codes": [
@@ -6252,7 +6242,7 @@
    ]
   },
   {
-   "id": "T117",
+   "id": "T115",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6262,8 +6252,8 @@
      "registry": "command",
      "order": 1,
      "source_lines": [
-      259,
-      268
+      262,
+      271
      ],
      "lines": 10,
      "codes": [
@@ -6293,7 +6283,7 @@
    ]
   },
   {
-   "id": "T118",
+   "id": "T116",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6303,8 +6293,8 @@
      "registry": "command",
      "order": 2,
      "source_lines": [
-      284,
-      337
+      287,
+      340
      ],
      "lines": 54,
      "codes": [
@@ -6355,7 +6345,7 @@
    ]
   },
   {
-   "id": "T119",
+   "id": "T117",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6365,8 +6355,8 @@
      "registry": "command",
      "order": 3,
      "source_lines": [
-      362,
-      406
+      365,
+      409
      ],
      "lines": 45,
      "codes": [
@@ -6420,7 +6410,7 @@
    ]
   },
   {
-   "id": "T120",
+   "id": "T118",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6430,8 +6420,8 @@
      "registry": "command",
      "order": 42,
      "source_lines": [
-      426,
-      427
+      430,
+      431
      ],
      "lines": 2,
      "codes": [
@@ -6463,9 +6453,10 @@
       "prop_checkGrepSendsPipefailN7",
       "prop_checkGrepSendsPipefailN8",
       "prop_checkGrepSendsPipefailN9",
-      "prop_checkGrepSendsPipefailN10"
+      "prop_checkGrepSendsPipefailN10",
+      "prop_checkGrepSendsPipefailN11"
      ],
-     "n_tests": 17
+     "n_tests": 18
     },
     {
      "module": "Checks/Commands.hs",
@@ -6473,8 +6464,8 @@
      "registry": "command",
      "order": 43,
      "source_lines": [
-      429,
-      430
+      433,
+      434
      ],
      "lines": 2,
      "codes": [
@@ -6500,8 +6491,8 @@
      "registry": "command",
      "order": 44,
      "source_lines": [
-      432,
-      434
+      436,
+      438
      ],
      "lines": 3,
      "codes": [
@@ -6520,22 +6511,34 @@
       "prop_checkFgrepSendsPipefail1"
      ],
      "n_tests": 1
-    },
+    }
+   ],
+   "haskell_lines": 7,
+   "n_tests": 20,
+   "codes": [
+    2337
+   ]
+  },
+  {
+   "id": "T119",
+   "module": "Checks/Commands.hs",
+   "phase": "cfg",
+   "checks": [
     {
      "module": "Checks/Commands.hs",
      "check": "checkTrapQuotes",
      "registry": "command",
      "order": 4,
      "source_lines": [
-      470,
-      482
+      492,
+      515
      ],
-     "lines": 13,
+     "lines": 24,
      "codes": [
       2064
      ],
      "codes_inferred": false,
-     "uses_cfg": false,
+     "uses_cfg": true,
      "registrations": [
       {
        "registry": "command",
@@ -6547,20 +6550,36 @@
       "prop_checkTrapQuotes1",
       "prop_checkTrapQuotes1a",
       "prop_checkTrapQuotes2",
-      "prop_checkTrapQuotes3"
+      "prop_checkTrapQuotes3",
+      "prop_checkTrapQuotes4",
+      "prop_checkTrapQuotes5",
+      "prop_checkTrapQuotes6",
+      "prop_checkTrapQuotes7",
+      "prop_checkTrapQuotes8",
+      "prop_checkTrapQuotes9",
+      "prop_checkTrapQuotes10",
+      "prop_checkTrapQuotes11",
+      "prop_checkTrapQuotes12",
+      "prop_checkTrapQuotes13",
+      "prop_checkTrapQuotes14",
+      "prop_checkTrapQuotes15",
+      "prop_checkTrapQuotes16",
+      "prop_checkTrapQuotes17",
+      "prop_checkTrapQuotes18",
+      "prop_checkTrapQuotes19",
+      "prop_checkTrapQuotes20"
      ],
-     "n_tests": 4
+     "n_tests": 21
     }
    ],
-   "haskell_lines": 20,
-   "n_tests": 23,
+   "haskell_lines": 24,
+   "n_tests": 21,
    "codes": [
-    2064,
-    2337
+    2064
    ]
   },
   {
-   "id": "T121",
+   "id": "T120",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6570,13 +6589,19 @@
      "registry": "command",
      "order": 5,
      "source_lines": [
-      490,
-      493
+      547,
+      548
      ],
-     "lines": 4,
+     "lines": 2,
      "codes": [
       2151,
-      2152
+      2152,
+      2241,
+      2242,
+      2339,
+      2340,
+      2341,
+      3426
      ],
      "codes_inferred": false,
      "uses_cfg": false,
@@ -6594,9 +6619,29 @@
       "prop_checkReturn4",
       "prop_checkReturn5",
       "prop_checkReturn6",
-      "prop_checkReturn7"
+      "prop_checkReturn7",
+      "prop_checkReturn8A",
+      "prop_checkReturn8B",
+      "prop_checkReturn8C",
+      "prop_checkReturn8D",
+      "prop_checkReturn8E",
+      "prop_checkReturn9A",
+      "prop_checkReturn9B",
+      "prop_checkReturn9C",
+      "prop_checkReturn9D",
+      "prop_checkReturn9E",
+      "prop_checkReturn10A",
+      "prop_checkReturn10B",
+      "prop_checkReturn10C",
+      "prop_checkReturn10D",
+      "prop_checkReturn10E",
+      "prop_checkReturn11A",
+      "prop_checkReturn11B",
+      "prop_checkReturn11C",
+      "prop_checkReturn11D",
+      "prop_checkReturn11E"
      ],
-     "n_tests": 7
+     "n_tests": 27
     },
     {
      "module": "Checks/Commands.hs",
@@ -6604,13 +6649,19 @@
      "registry": "command",
      "order": 6,
      "source_lines": [
-      501,
-      504
+      580,
+      581
      ],
-     "lines": 4,
+     "lines": 2,
      "codes": [
+      2151,
+      2152,
       2241,
-      2242
+      2242,
+      2339,
+      2340,
+      2341,
+      3426
      ],
      "codes_inferred": false,
      "uses_cfg": false,
@@ -6628,33 +6679,38 @@
       "prop_checkExit4",
       "prop_checkExit5",
       "prop_checkExit6",
-      "prop_checkExit7"
+      "prop_checkExit7",
+      "prop_checkExit8A",
+      "prop_checkExit8B",
+      "prop_checkExit8C",
+      "prop_checkExit8D",
+      "prop_checkExit8E",
+      "prop_checkExit9A",
+      "prop_checkExit9B",
+      "prop_checkExit9C",
+      "prop_checkExit9D",
+      "prop_checkExit9E",
+      "prop_checkExit10A",
+      "prop_checkExit10B",
+      "prop_checkExit10C",
+      "prop_checkExit10D",
+      "prop_checkExit10E",
+      "prop_checkExit11A",
+      "prop_checkExit11B",
+      "prop_checkExit11C",
+      "prop_checkExit11D",
+      "prop_checkExit11E"
      ],
-     "n_tests": 7
-    }
-   ],
-   "haskell_lines": 8,
-   "n_tests": 14,
-   "codes": [
-    2151,
-    2152,
-    2241,
-    2242
-   ]
-  },
-  {
-   "id": "T122",
-   "module": "Checks/Commands.hs",
-   "phase": "checks",
-   "checks": [
+     "n_tests": 27
+    },
     {
      "module": "Checks/Commands.hs",
      "check": "checkFindExecWithSingleArgument",
      "registry": "command",
      "order": 7,
      "source_lines": [
-      528,
-      542
+      638,
+      652
      ],
      "lines": 15,
      "codes": [
@@ -6677,14 +6733,22 @@
      "n_tests": 3
     }
    ],
-   "haskell_lines": 15,
-   "n_tests": 3,
+   "haskell_lines": 19,
+   "n_tests": 57,
    "codes": [
-    2150
+    2150,
+    2151,
+    2152,
+    2241,
+    2242,
+    2339,
+    2340,
+    2341,
+    3426
    ]
   },
   {
-   "id": "T123",
+   "id": "T121",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6694,8 +6758,8 @@
      "registry": "command",
      "order": 8,
      "source_lines": [
-      555,
-      568
+      665,
+      678
      ],
      "lines": 14,
      "codes": [
@@ -6734,7 +6798,7 @@
    ]
   },
   {
-   "id": "T124",
+   "id": "T122",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6744,8 +6808,8 @@
      "registry": "command",
      "order": 9,
      "source_lines": [
-      572,
-      593
+      682,
+      703
      ],
      "lines": 22,
      "codes": [
@@ -6775,7 +6839,7 @@
    ]
   },
   {
-   "id": "T125",
+   "id": "T123",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6785,8 +6849,8 @@
      "registry": "command",
      "order": 10,
      "source_lines": [
-      597,
-      612
+      707,
+      722
      ],
      "lines": 16,
      "codes": [
@@ -6816,7 +6880,7 @@
    ]
   },
   {
-   "id": "T126",
+   "id": "T124",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6826,8 +6890,8 @@
      "registry": "command",
      "order": 11,
      "source_lines": [
-      635,
-      649
+      745,
+      759
      ],
      "lines": 15,
      "codes": [
@@ -6876,7 +6940,7 @@
    ]
   },
   {
-   "id": "T127",
+   "id": "T125",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6886,8 +6950,8 @@
      "registry": "command",
      "order": 12,
      "source_lines": [
-      657,
-      684
+      767,
+      794
      ],
      "lines": 28,
      "codes": [
@@ -6923,7 +6987,7 @@
    ]
   },
   {
-   "id": "T128",
+   "id": "T126",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6933,8 +6997,8 @@
      "registry": "command",
      "order": 13,
      "source_lines": [
-      689,
-      703
+      799,
+      813
      ],
      "lines": 15,
      "codes": [
@@ -6965,7 +7029,7 @@
    ]
   },
   {
-   "id": "T129",
+   "id": "T127",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -6975,8 +7039,8 @@
      "registry": "command",
      "order": 14,
      "source_lines": [
-      708,
-      721
+      818,
+      831
      ],
      "lines": 14,
      "codes": [
@@ -7007,7 +7071,7 @@
    ]
   },
   {
-   "id": "T130",
+   "id": "T128",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7017,8 +7081,8 @@
      "registry": "command",
      "order": 15,
      "source_lines": [
-      746,
-      785
+      856,
+      895
      ],
      "lines": 40,
      "codes": [
@@ -7072,7 +7136,7 @@
    ]
   },
   {
-   "id": "T131",
+   "id": "T129",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7082,8 +7146,8 @@
      "registry": "command",
      "order": 16,
      "source_lines": [
-      835,
-      840
+      945,
+      950
      ],
      "lines": 6,
      "codes": [
@@ -7114,8 +7178,8 @@
      "registry": "command",
      "order": 17,
      "source_lines": [
-      847,
-      860
+      957,
+      970
      ],
      "lines": 14,
      "codes": [
@@ -7149,7 +7213,7 @@
    ]
   },
   {
-   "id": "T132",
+   "id": "T130",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7159,8 +7223,8 @@
      "registry": "command",
      "order": 18,
      "source_lines": [
-      865,
-      871
+      975,
+      981
      ],
      "lines": 7,
      "codes": [
@@ -7191,7 +7255,7 @@
    ]
   },
   {
-   "id": "T133",
+   "id": "T131",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7201,8 +7265,8 @@
      "registry": "command",
      "order": 36,
      "source_lines": [
-      881,
-      909
+      991,
+      1019
      ],
      "lines": 29,
      "codes": [
@@ -7240,7 +7304,7 @@
    ]
   },
   {
-   "id": "T134",
+   "id": "T132",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7250,8 +7314,8 @@
      "registry": "command",
      "order": 19,
      "source_lines": [
-      922,
-      932
+      1032,
+      1042
      ],
      "lines": 11,
      "codes": [
@@ -7279,8 +7343,8 @@
      "registry": "command",
      "order": 20,
      "source_lines": [
-      936,
-      944
+      1046,
+      1054
      ],
      "lines": 9,
      "codes": [
@@ -7311,7 +7375,7 @@
    ]
   },
   {
-   "id": "T135",
+   "id": "T133",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7321,8 +7385,8 @@
      "registry": "command",
      "order": 21,
      "source_lines": [
-      950,
-      956
+      1060,
+      1066
      ],
      "lines": 7,
      "codes": [
@@ -7354,7 +7418,7 @@
    ]
   },
   {
-   "id": "T136",
+   "id": "T134",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7364,10 +7428,10 @@
      "registry": "command",
      "order": 22,
      "source_lines": [
-      965,
-      982
+      1082,
+      1101
      ],
-     "lines": 18,
+     "lines": 20,
      "codes": [
       2185
      ],
@@ -7388,19 +7452,26 @@
       "prop_checkFindWithoutPath5",
       "prop_checkFindWithoutPath6",
       "prop_checkFindWithoutPath7",
-      "prop_checkFindWithoutPath8"
+      "prop_checkFindWithoutPath8",
+      "prop_checkFindWithoutPath9",
+      "prop_checkFindWithoutPath10",
+      "prop_checkFindWithoutPath11",
+      "prop_checkFindWithoutPath12",
+      "prop_checkFindWithoutPath13",
+      "prop_checkFindWithoutPath14",
+      "prop_checkFindWithoutPath15"
      ],
-     "n_tests": 8
+     "n_tests": 15
     }
    ],
-   "haskell_lines": 18,
-   "n_tests": 8,
+   "haskell_lines": 20,
+   "n_tests": 15,
    "codes": [
     2185
    ]
   },
   {
-   "id": "T137",
+   "id": "T135",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7410,8 +7481,8 @@
      "registry": "command",
      "order": 23,
      "source_lines": [
-      987,
-      996
+      1106,
+      1115
      ],
      "lines": 10,
      "codes": [
@@ -7442,7 +7513,7 @@
    ]
   },
   {
-   "id": "T138",
+   "id": "T136",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7452,8 +7523,8 @@
      "registry": "command",
      "order": 24,
      "source_lines": [
-      1000,
-      1022
+      1119,
+      1141
      ],
      "lines": 23,
      "codes": [
@@ -7485,7 +7556,7 @@
    ]
   },
   {
-   "id": "T139",
+   "id": "T137",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7495,8 +7566,8 @@
      "registry": "command",
      "order": 25,
      "source_lines": [
-      1025,
-      1030
+      1144,
+      1149
      ],
      "lines": 6,
      "codes": [
@@ -7523,8 +7594,8 @@
      "registry": "command",
      "order": 47,
      "source_lines": [
-      1038,
-      1046
+      1157,
+      1165
      ],
      "lines": 9,
      "codes": [
@@ -7581,8 +7652,8 @@
      "registry": "command",
      "order": 26,
      "source_lines": [
-      1049,
-      1051
+      1168,
+      1170
      ],
      "lines": 3,
      "codes": [
@@ -7613,7 +7684,7 @@
    ]
   },
   {
-   "id": "T140",
+   "id": "T138",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7623,8 +7694,8 @@
      "registry": "command",
      "order": 27,
      "source_lines": [
-      1053,
-      1055
+      1172,
+      1174
      ],
      "lines": 3,
      "codes": [
@@ -7650,8 +7721,8 @@
      "registry": "command",
      "order": 28,
      "source_lines": [
-      1057,
-      1059
+      1176,
+      1178
      ],
      "lines": 3,
      "codes": [
@@ -7680,7 +7751,7 @@
    ]
   },
   {
-   "id": "T141",
+   "id": "T139",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7690,8 +7761,8 @@
      "registry": "command",
      "order": 29,
      "source_lines": [
-      1068,
-      1142
+      1187,
+      1261
      ],
      "lines": 75,
      "codes": [
@@ -7730,7 +7801,7 @@
    ]
   },
   {
-   "id": "T142",
+   "id": "T140",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7740,10 +7811,10 @@
      "registry": "command",
      "order": 30,
      "source_lines": [
-      1157,
-      1206
+      1294,
+      1368
      ],
-     "lines": 50,
+     "lines": 75,
      "codes": [
       2114,
       2115
@@ -7769,22 +7840,40 @@
       "prop_checkCatastrophicRm11",
       "prop_checkCatastrophicRm12",
       "prop_checkCatastrophicRm13",
-      "prop_checkCatastrophicRmA",
-      "prop_checkCatastrophicRmB",
-      "prop_checkCatastrophicRmC"
+      "prop_checkCatastrophicRm13A",
+      "prop_checkCatastrophicRm13B",
+      "prop_checkCatastrophicRm13C",
+      "prop_checkCatastrophicRm14",
+      "prop_checkCatastrophicRm15",
+      "prop_checkCatastrophicRm16",
+      "prop_checkCatastrophicRm17",
+      "prop_checkCatastrophicRm18",
+      "prop_checkCatastrophicRm19",
+      "prop_checkCatastrophicRm20",
+      "prop_checkCatastrophicRm21",
+      "prop_checkCatastrophicRm22",
+      "prop_checkCatastrophicRm23",
+      "prop_checkCatastrophicRm24",
+      "prop_checkCatastrophicRm25",
+      "prop_checkCatastrophicRm26",
+      "prop_checkCatastrophicRm27",
+      "prop_checkCatastrophicRm28",
+      "prop_checkCatastrophicRm29",
+      "prop_checkCatastrophicRm30",
+      "prop_checkCatastrophicRm31"
      ],
-     "n_tests": 14
+     "n_tests": 32
     }
    ],
-   "haskell_lines": 50,
-   "n_tests": 14,
+   "haskell_lines": 75,
+   "n_tests": 32,
    "codes": [
     2114,
     2115
    ]
   },
   {
-   "id": "T143",
+   "id": "T141",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7794,8 +7883,8 @@
      "registry": "command",
      "order": 31,
      "source_lines": [
-      1209,
-      1214
+      1371,
+      1376
      ],
      "lines": 6,
      "codes": [
@@ -7822,8 +7911,8 @@
      "registry": "command",
      "order": 32,
      "source_lines": [
-      1236,
-      1239
+      1398,
+      1401
      ],
      "lines": 4,
      "codes": [
@@ -7857,8 +7946,8 @@
      "registry": "command",
      "order": 33,
      "source_lines": [
-      1240,
-      1243
+      1402,
+      1405
      ],
      "lines": 4,
      "codes": [
@@ -7882,8 +7971,8 @@
      "registry": "command",
      "order": 34,
      "source_lines": [
-      1244,
-      1248
+      1406,
+      1410
      ],
      "lines": 5,
      "codes": [
@@ -7912,7 +8001,7 @@
    ]
   },
   {
-   "id": "T144",
+   "id": "T142",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7922,8 +8011,8 @@
      "registry": "command",
      "order": 35,
      "source_lines": [
-      1252,
-      1265
+      1414,
+      1427
      ],
      "lines": 14,
      "codes": [
@@ -7951,8 +8040,8 @@
      "registry": "optional-command",
      "order": 0,
      "source_lines": [
-      1267,
-      1269
+      1429,
+      1431
      ],
      "lines": 3,
      "codes": [
@@ -7982,7 +8071,7 @@
    ]
   },
   {
-   "id": "T145",
+   "id": "T143",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -7992,8 +8081,8 @@
      "registry": "command",
      "order": 50,
      "source_lines": [
-      1277,
-      1299
+      1439,
+      1461
      ],
      "lines": 23,
      "codes": [
@@ -8037,7 +8126,7 @@
    ]
   },
   {
-   "id": "T146",
+   "id": "T144",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8047,8 +8136,8 @@
      "registry": "command",
      "order": 49,
      "source_lines": [
-      1307,
-      1318
+      1469,
+      1480
      ],
      "lines": 12,
      "codes": [
@@ -8090,8 +8179,8 @@
      "registry": "command",
      "order": 37,
      "source_lines": [
-      1322,
-      1329
+      1484,
+      1491
      ],
      "lines": 8,
      "codes": [
@@ -8122,7 +8211,7 @@
    ]
   },
   {
-   "id": "T147",
+   "id": "T145",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8132,8 +8221,8 @@
      "registry": "command",
      "order": 38,
      "source_lines": [
-      1333,
-      1340
+      1495,
+      1502
      ],
      "lines": 8,
      "codes": [
@@ -8161,8 +8250,8 @@
      "registry": "command",
      "order": 39,
      "source_lines": [
-      1346,
-      1354
+      1508,
+      1516
      ],
      "lines": 9,
      "codes": [
@@ -8195,7 +8284,7 @@
    ]
   },
   {
-   "id": "T148",
+   "id": "T146",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8205,8 +8294,8 @@
      "registry": "command",
      "order": 45,
      "source_lines": [
-      1363,
-      1392
+      1525,
+      1554
      ],
      "lines": 30,
      "codes": [
@@ -8270,7 +8359,7 @@
    ]
   },
   {
-   "id": "T149",
+   "id": "T147",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8280,8 +8369,8 @@
      "registry": "command",
      "order": 46,
      "source_lines": [
-      1408,
-      1448
+      1570,
+      1610
      ],
      "lines": 41,
      "codes": [
@@ -8348,7 +8437,7 @@
    ]
   },
   {
-   "id": "T150",
+   "id": "T148",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8358,8 +8447,8 @@
      "registry": "command",
      "order": 40,
      "source_lines": [
-      1455,
-      1474
+      1617,
+      1636
      ],
      "lines": 20,
      "codes": [
@@ -8392,7 +8481,7 @@
    ]
   },
   {
-   "id": "T151",
+   "id": "T149",
    "module": "Checks/Commands.hs",
    "phase": "checks",
    "checks": [
@@ -8402,8 +8491,8 @@
      "registry": "command",
      "order": 41,
      "source_lines": [
-      1480,
-      1494
+      1642,
+      1656
      ],
      "lines": 15,
      "codes": [
@@ -8437,7 +8526,7 @@
    ]
   },
   {
-   "id": "T152",
+   "id": "T150",
    "module": "Checks/Commands.hs",
    "phase": "cfg",
    "checks": [
@@ -8447,8 +8536,8 @@
      "registry": "command",
      "order": 48,
      "source_lines": [
-      1502,
-      1541
+      1664,
+      1703
      ],
      "lines": 40,
      "codes": [
@@ -8507,7 +8596,7 @@
    ]
   },
   {
-   "id": "T153",
+   "id": "T151",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -8548,7 +8637,7 @@
    ]
   },
   {
-   "id": "T154",
+   "id": "T152",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -8872,7 +8961,7 @@
    ]
   },
   {
-   "id": "T155",
+   "id": "T153",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -8914,7 +9003,7 @@
    ]
   },
   {
-   "id": "T156",
+   "id": "T154",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -8958,7 +9047,7 @@
    ]
   },
   {
-   "id": "T157",
+   "id": "T155",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -9002,7 +9091,7 @@
    ]
   },
   {
-   "id": "T158",
+   "id": "T156",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -9050,7 +9139,7 @@
    ]
   },
   {
-   "id": "T159",
+   "id": "T157",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [
@@ -9120,7 +9209,7 @@
    ]
   },
   {
-   "id": "T160",
+   "id": "T158",
    "module": "Checks/ShellSupport.hs",
    "phase": "checks",
    "checks": [

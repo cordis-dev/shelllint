@@ -262,6 +262,43 @@ fn honours_shellcheckrc_next_to_the_file() {
 }
 
 #[test]
+fn rc_file_notes_are_not_document_diagnostics() {
+    let dir = std::env::temp_dir().join(format!("lsp-rc-notes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // `color=` is a CLI key (not unknown); `frobnicate=` is unknown, and its
+    // SC1107 is about the rc file, so it is not shown on the document.
+    std::fs::write(dir.join(".shellcheckrc"), "color=always\nfrobnicate=1\ndisable=SC2086\n").unwrap();
+    let mut lsp = Lsp::start(json!({}));
+    let uri = file_uri(&format!("lsp-rc-notes-{}/rc.sh", std::process::id()));
+    open(&mut lsp, &uri, "#!/bin/sh\necho $foo\n");
+    let (msg, _) = lsp.diagnostics(&uri, |d| has_code(d, "SC2154"));
+    let diags = &msg["params"]["diagnostics"];
+    assert!(!has_code(diags, "SC1107") && !has_code(diags, "SC2086"), "{msg}");
+    lsp.shutdown();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unreadable_rc_file_is_reported_on_the_document() {
+    let dir = std::env::temp_dir().join(format!("lsp-rc-bad-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(".shellcheckrc"), "disable=SC2086
+foo bar
+").unwrap();
+    let mut lsp = Lsp::start(json!({}));
+    let uri = file_uri(&format!("lsp-rc-bad-{}/rc.sh", std::process::id()));
+    open(&mut lsp, &uri, "#!/bin/sh
+echo $foo
+");
+    let (msg, _) = lsp.diagnostics(&uri, |d| has_code(d, "SC1134"));
+    let diags = msg["params"]["diagnostics"].as_array().unwrap();
+    let rc = diags.iter().find(|d| d["code"] == "SC1134").unwrap();
+    assert_eq!(rc["range"]["start"]["line"], 0, "{msg}");
+    lsp.shutdown();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn exclude_setting_from_initialization_options() {
     let mut lsp = Lsp::start(json!({"exclude": ["SC2086"], "dialect": "bash"}));
     let uri = "untitled:excl.sh";

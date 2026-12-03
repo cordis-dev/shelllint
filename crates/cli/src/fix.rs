@@ -19,7 +19,7 @@ use shelllint_formatter::{Formatter, by_name, diff};
 
 use crate::options::Options;
 use crate::sys::{self, io_interface};
-use crate::{Status, discover, make_spec, print_err, run_formatter};
+use crate::{Status, discover, make_spec, print_err, rc_status, run_formatter};
 
 /// Rounds of fixing before giving up on reaching a fixed point.
 const MAX_ROUNDS: usize = 16;
@@ -45,7 +45,7 @@ pub(crate) fn run_fix(options: &mut Options, formatter: Box<dyn Formatter>, file
         // Exactly `-f diff` on the same files.
         let diff = by_name("diff", options.formatter_options.clone()).expect("diff formatter");
         let sys = io_interface(options, &targets);
-        return status.max(run_formatter(&sys, diff, options, &targets));
+        return status.max(run_formatter(&sys, diff, options, &targets)).max(rc_status(&sys));
     }
 
     let mut fixer = Fixer::new(&targets);
@@ -67,7 +67,7 @@ pub(crate) fn run_fix(options: &mut Options, formatter: Box<dyn Formatter>, file
 
     // Lint again and report what is left.
     let sys = io_interface(options, &targets);
-    status.max(run_formatter(&sys, formatter, options, &targets))
+    status.max(run_formatter(&sys, formatter, options, &targets)).max(rc_status(&sys))
 }
 
 struct Fixer {

@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as d:
     groups = defaultdict(list)
     for i, t in enumerate(runnable):
         name = f"t{i:05d}.sh"
-        (Path(d) / name).write_text(t["script"])
+        (Path(d) / name).write_text(t["script"], newline="\n")
         groups[t.get("oracle_shell")].append((name, t))
     results = {}
     errors = {}

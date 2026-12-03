@@ -25,7 +25,7 @@ Upstream files that name additional copyright holders:
 
 The port follows upstream commit
 
-    e11f964f6f2cb0009dd259ec33d563c45aa3453d   (v0.11.0-171-ge11f964, 2026-11-05)
+    5e068a5700cfc7e21db525029ec393626d36fbd4   (v0.12.0, 2026-12-02)
 
 which is vendored, unmodified, as the git submodule reference/shellcheck.
 
@@ -41,7 +41,7 @@ Derived files
 Each derived Rust source file names its upstream source in its header, for
 example:
 
-    // Port of ShellCheck src/ShellCheck/Analytics.hs `checkEchoWc`, lines 483-494 (e11f964)
+    // Port of ShellCheck src/ShellCheck/Analytics.hs `checkEchoWc`, lines 467-478 (5e068a5)
 
 To list the derived files and their upstream sources:
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests ported from ShellCheck src/ShellCheck/Parser.hs (e11f964), prop_a1..prop_a23
+// Tests ported from ShellCheck src/ShellCheck/Parser.hs (5e068a5), prop_a1..prop_a23
 
 use shelllint_parser::testing::{is_ok, named_parser};
 

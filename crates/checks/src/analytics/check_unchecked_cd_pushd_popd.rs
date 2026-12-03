@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUncheckedCdPushdPopd`, lines 3421-3456 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUncheckedCdPushdPopd`, lines 3409-3444 (5e068a5)
 
 use std::sync::LazyLock;
 
 use regex::Regex;
-use shelllint_analyzer::analyzerlib::{Comments, Params};
+use shelllint_analyzer::analyzerlib::{Comments, Params, is_condition};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
 use shelllint_core::ast::{Id, Token};
 use shelllint_core::astlib::{get_all_flags, get_command_name, get_literal_string, get_path, oversimplify};
 use shelllint_core::interface::TokenComment;
 use shelllint_core::regex::{matches, mk_regex};
 
-use crate::support::{fix_with, is_condition, replace_end};
+use crate::support::{fix_with, replace_end};
 
 pub(crate) static ENTRY: CheckEntry = CheckEntry {
     module: "Analytics.hs",
@@ -48,9 +48,7 @@ fn check_element(params: &Params<'_>, t: Id, c: &mut Comments) {
         c.warn_with_fix(
             t,
             2164,
-            format!(
-                "Use '{name} ... || exit' or '{name} ... || return' in case {name} fails."
-            ),
+            format!("Use '{name} ... || exit' or '{name} ... || return' in case {name} fails."),
             fix_with(vec![replace_end(t, params, 0, " || exit")]),
         );
     }

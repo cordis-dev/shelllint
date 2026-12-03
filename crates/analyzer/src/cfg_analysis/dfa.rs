@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/CFGAnalysis.hs (e11f964): the DFA engine.
+// Port of ShellCheck src/ShellCheck/CFGAnalysis.hs (5e068a5): the DFA engine.
 //
 // Haskell runs this in plain ST with a manual `Ctx` of STRefs. Here `Ctx` is
 // a struct passed as `&mut self`:

@@ -3,7 +3,7 @@ Usage: shellcheck [OPTIONS...] FILES...
   -C[WHEN]            --color[=WHEN]             Use color (auto, always, never)
   -i CODE1,CODE2..    --include=CODE1,CODE2..    Consider only given types of warnings
   -e CODE1,CODE2..    --exclude=CODE1,CODE2..    Exclude types of warnings
-                      --extended-analysis=bool   Perform dataflow analysis (default true)
+                      --extended-analysis=mode   Perform dataflow analysis: true|local|false (default true; local treats sourced files as boundaries)
   -f FORMAT           --format=FORMAT            Output format (checkstyle, diff, gcc, json, json1, quiet, tty)
                       --list-optional            List checks disabled by default
                       --norc                     Don't look for .shellcheckrc and .editorconfig files

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkNumberComparisons`, lines 1268-1386 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkNumberComparisons`, lines 1260-1378 (5e068a5)
 
 use std::sync::LazyLock;
 

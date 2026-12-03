@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkAliasUsedInSameParsingUnit`, lines 4406-4449 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkAliasUsedInSameParsingUnit`, lines 4399-4442 (5e068a5)
 
 use std::collections::HashMap;
 

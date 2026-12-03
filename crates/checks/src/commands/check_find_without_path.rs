@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkFindWithoutPath`, lines 965-982 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkFindWithoutPath`, lines 1082-1101 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};
@@ -31,7 +31,11 @@ fn has_path(p: &Params<'_>, args: &[Id]) -> bool {
     match args.split_first() {
         Some((&first, rest)) => {
             let flag = get_literal_string_def(p.ast, "___", first);
-            !flag.starts_with('-') || is_leading_flag(&flag) && has_path(p, rest)
+            if flag == "-files0-from" {
+                !rest.is_empty()
+            } else {
+                !flag.starts_with('-') || is_leading_flag(&flag) && has_path(p, rest)
+            }
         }
         None => false,
     }

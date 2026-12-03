@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkBadTestAndOr`, lines 4513-4545 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkBadTestAndOr`, lines 4507-4539 (5e068a5)
 
 use crate::support::{fix_with, replace_end};
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_test_command};

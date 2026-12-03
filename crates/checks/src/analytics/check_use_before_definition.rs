@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUseBeforeDefinition`, lines 4034-4065 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUseBeforeDefinition`, lines 4024-4058 (5e068a5)
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -62,7 +62,10 @@ fn check_use_before_definition(params: &Params<'_>, t: Id) -> Vec<TokenComment> 
                 return;
             }
             // Is the function definitely being defined later?
-            if !invocations.iter().any(|&c| does_post_dominate(cfga, c, id)) {
+            // Every definition has to be later: one whose order we can't
+            // determine, such as in a function nothing visibly invokes,
+            // may already have run.
+            if !invocations.iter().all(|&c| does_post_dominate(cfga, c, id)) {
                 return;
             }
             // Was one already defined, so it's actually a re-definition?

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Build script for the port of ShellCheck's checks (e11f964); no Haskell counterpart
+// Build script for the port of ShellCheck's checks (5e068a5); no Haskell counterpart
 //
 // Every check lives in its own file, `src/<module>/<snake_name>.rs`. So that
 // parallel porting never edits a shared file, two things are generated here:

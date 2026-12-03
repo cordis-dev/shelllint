@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 2909-3127:
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 2979-3197:
 // command prefixes/suffixes (let/eval/time/declare), assignments, arrays,
 // token helpers.
 

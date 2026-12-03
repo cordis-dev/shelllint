@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCharRangeGlob`, lines 2878-2912 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCharRangeGlob`, lines 2874-2908 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{
     Comments, Params, get_closest_command, is_command_match, is_dereferencing_binary_op,

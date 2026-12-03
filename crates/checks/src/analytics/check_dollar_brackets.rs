@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkDollarBrackets`, lines 2093-2096 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkDollarBrackets`, lines 2087-2090 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Conformance harness for the port of ShellCheck (e11f964); no Haskell counterpart
+// Conformance harness for the port of ShellCheck (5e068a5); no Haskell counterpart
 //
 // Pathological-input tests: each input must go through the full checker
 // pipeline in under 10 s with a peak RSS under 512 MB (150 MB for the wide

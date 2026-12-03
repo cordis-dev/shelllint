@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSpuriousExpansion`, lines 2078-2090 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkSpuriousExpansion`, lines 2072-2084 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

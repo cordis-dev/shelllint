@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkArithmeticBadOctal`, lines 1597-1604 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkArithmeticBadOctal`, lines 1589-1596 (5e068a5)
 
 use regex::Regex;
 use std::sync::LazyLock;

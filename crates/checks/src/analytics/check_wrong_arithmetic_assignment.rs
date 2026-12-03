@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkWrongArithmeticAssignment`, lines 540-561 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkWrongArithmeticAssignment`, lines 524-545 (5e068a5)
 
 use std::collections::HashSet;
 use std::sync::LazyLock;

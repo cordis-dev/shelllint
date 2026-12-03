@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck shellcheck.hs (e11f964)
+// Port of ShellCheck shellcheck.hs (5e068a5)
 
 mod cache;
 mod completions;
@@ -19,10 +19,11 @@ use std::io::Write;
 use std::process::exit;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use shelllint_analyzer::analyzerlib::MODERN_DIALECTS;
 use shelllint_checker::{TEMPLATE_JINJA, check_script_owned, optional_checks, with_check_stack};
-use shelllint_core::data::{SHELLCHECK_VERSION, shell_for_executable};
+use shelllint_core::data::{SHELLCHECK_VERSION, SUPPORTED_SHELL_DIALECTS, shell_for_executable};
 use shelllint_core::extras::{expand_home, is_external_var_pattern};
-use shelllint_core::interface::{CheckSpec, ColorOption, Severity, SystemInterface};
+use shelllint_core::interface::{CheckSpec, ColorOption, ExtendedAnalysisMode, Severity, SystemInterface};
 use shelllint_formatter::{Formatter, by_name, tty::WIKI_LINK};
 
 #[global_allocator]
@@ -43,6 +44,11 @@ pub(crate) enum Status {
     SupportFailure,
     SyntaxFailure,
     RuntimeException,
+}
+
+/// `RuntimeException` if an rc file could not be read, as in a normal run.
+pub(crate) fn rc_status(sys: &sys::IoInterface) -> Status {
+    if sys.rc_read_failed() { Status::RuntimeException } else { Status::NoProblems }
 }
 
 pub(crate) fn print_err(s: &str) {
@@ -265,7 +271,7 @@ fn process(flags: &[Flag], files: &[String]) -> Result<Status, Status> {
     if OUTPUT_FAILED.load(Ordering::SeqCst) {
         return Ok(Status::RuntimeException);
     }
-    Ok(status)
+    Ok(status.max(rc_status(&sys)))
 }
 
 /// Set when a `--output` file could not be written.
@@ -525,21 +531,29 @@ fn parse_num(s: &str) -> Result<i64, Status> {
     Ok(num.parse::<i64>().unwrap_or(i64::MAX))
 }
 
-fn parse_bool(s: &str) -> Result<bool, Status> {
-    match s {
-        "true" => Ok(true),
-        "false" => Ok(false),
-        _ => {
-            print_err(&format!("Invalid boolean, expected true/false: {}", s));
-            Err(Status::SyntaxFailure)
-        }
+fn parse_extended_analysis(s: &str) -> Result<ExtendedAnalysisMode, Status> {
+    ExtendedAnalysisMode::from_name(s).ok_or_else(|| {
+        print_err(&format!(
+            "Invalid extended-analysis value, expected full/local/none (or historical true=full, false=none): {}",
+            s
+        ));
+        Status::SyntaxFailure
+    })
+}
+
+/// `guard $ str `elem` supportedShellDialects` before `shellForExecutable str`.
+// DIVERGENCE: zsh is a shelllint extension and is accepted too.
+fn supported_shell(name: &str) -> Option<shelllint_core::interface::Shell> {
+    if !SUPPORTED_SHELL_DIALECTS.contains(&name) && name != "zsh" {
+        return None;
     }
+    shell_for_executable(name)
 }
 
 fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
     let Flag(name, val) = flag;
     match name.as_str() {
-        "shell" => match shell_for_executable(val) {
+        "shell" => match supported_shell(val) {
             Some(shell) => options.check_spec.shell_type_override = Some(shell),
             None => {
                 print_err(&format!("Unknown shell: {}", val));
@@ -615,8 +629,23 @@ fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
         "wiki-link-count" => options.formatter_options.wiki_link_count = parse_num(val)?,
         "norc" => options.check_spec.ignore_rc = true,
         "rcfile" => options.rcfile = Some(val.clone()),
-        "enable" => options.check_spec.optional_checks.extend(split(',', val)),
-        "extended-analysis" => options.check_spec.extended_analysis = Some(parse_bool(val)?),
+        "enable" => {
+            let checks: Vec<String> = split(',', val).into_iter().filter(|s| !s.is_empty()).collect();
+            let supported: Vec<String> = optional_checks().into_iter().map(|c| c.name).collect();
+            // DIVERGENCE: `modern-dialects` (the name `--modern-dialects` enables) is accepted too.
+            let unknown: Vec<&str> = checks
+                .iter()
+                .map(String::as_str)
+                .filter(|name| *name != "all" && *name != MODERN_DIALECTS && !supported.iter().any(|s| s == name))
+                .collect();
+            if !unknown.is_empty() {
+                print_err(&format!("Unrecognized optional checks: {}", unknown.join(", ")));
+                print_err("Supported checks: see `shellcheck --list-optional` (or 'all')");
+                return Err(Status::SupportFailure);
+            }
+            options.check_spec.optional_checks.extend(checks);
+        }
+        "extended-analysis" => options.check_spec.extended_analysis = Some(parse_extended_analysis(val)?),
         // Extensions beyond ShellCheck.
         "external-vars" => {
             for name in split(',', val).into_iter().filter(|s| !s.is_empty()) {
@@ -630,7 +659,7 @@ fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
         "fix" => options.fix = true,
         "dry-run" => options.dry_run = true,
         "verbose" => options.verbose = true,
-        "fallback-shell" => match shell_for_executable(val) {
+        "fallback-shell" => match supported_shell(val) {
             Some(shell) => options.shell_inference.fallback = Some(shell),
             None => {
                 print_err(&format!("Unknown shell: {}", val));
@@ -669,7 +698,7 @@ fn parse_option(flag: &Flag, options: &mut Options) -> Result<(), Status> {
             options.check_spec.absolute_path_only = true;
         }
         "safe-fixes" => options.check_spec.safe_fixes = true,
-        "modern-dialects" => options.check_spec.optional_checks.push("modern-dialects".to_string()),
+        "modern-dialects" => options.check_spec.optional_checks.push(MODERN_DIALECTS.to_string()),
         "template" => {
             if val != "jinja" {
                 print_err(&format!("Unknown template engine: {}. Valid options are: jinja", val));
@@ -711,7 +740,7 @@ fn verify_files(files: &[String]) -> Result<(), Status> {
 
 fn print_version() {
     println!("shelllint - shell script analysis tool (a Rust port of ShellCheck)");
-    println!("version: {} (ports ShellCheck v{}-171-ge11f964)", env!("CARGO_PKG_VERSION"), SHELLCHECK_VERSION);
+    println!("version: {} (ports ShellCheck v{})", env!("CARGO_PKG_VERSION"), SHELLCHECK_VERSION);
     println!("license: GNU General Public License, version 3");
     println!("website: {}", PROJECT_WEBSITE);
 }

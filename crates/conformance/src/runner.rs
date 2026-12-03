@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Conformance harness for the port of ShellCheck (e11f964); no Haskell counterpart
+// Conformance harness for the port of ShellCheck (5e068a5); no Haskell counterpart
 
 use crate::{Outcome, Record, classify, parse_expectation};
 use std::collections::BTreeMap;

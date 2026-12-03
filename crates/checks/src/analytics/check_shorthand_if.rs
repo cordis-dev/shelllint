@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkShorthandIf`, lines 932-943 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkShorthandIf`, lines 916-927 (5e068a5)
 
-use crate::support::is_condition;
-use shelllint_analyzer::analyzerlib::{Comments, Params, is_test_command};
+use shelllint_analyzer::analyzerlib::{Comments, Params, is_condition, is_test_command};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
 use shelllint_core::ast::{Id, Token};
 use shelllint_core::astlib::{get_command_basename, get_path, is_assignment};

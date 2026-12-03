@@ -2,104 +2,24 @@
 // Extension beyond ShellCheck: `color=` and `wiki-link-count=` in
 // .shellcheckrc, and `--strict-rc`.
 //
-// DIVERGENCE: upstream ignores both rc keys (unknown rc keys are dropped
-// silently) and has no `--strict-rc`.
+// DIVERGENCE: upstream reports both rc keys as unknown (SC1107) and has no
+// `--strict-rc`.
 //
-// The two formatter keys are handled here, in the CLI, because they configure
-// the formatter and not the parser: `strip_extras` blanks them out (keeping
-// every line and column) before the text reaches the parser, and
-// `rc_overrides` reads their values. A key with an invalid value is left in
-// place, where the parser ignores it, exactly as today.
+// The two formatter keys configure the formatter and not the parser:
+// `strip_extras` (shelllint_checker::rc_extras) blanks them out, keeping every
+// line and column, before the text reaches the parser, and `rc_overrides`
+// reads their values. A key with an invalid value is left in place, where the
+// parser reports it as unknown (SC1107).
 
 use std::collections::HashSet;
 use std::sync::Mutex;
 
+use shelllint_checker::rc_extras::{RcExtras, extra_value, strip_extras, tokens};
 use shelllint_core::data::shell_for_executable;
-use shelllint_core::interface::ColorOption;
 
 use crate::Status;
 use crate::options::Options;
 use crate::sys;
-
-/// Values `.shellcheckrc` can give for the formatter.
-#[derive(Default, Debug, PartialEq, Eq)]
-pub struct RcExtras {
-    pub color: Option<ColorOption>,
-    pub wiki_link_count: Option<i64>,
-}
-
-fn extra_value(token: &str, extras: &mut RcExtras) -> bool {
-    if let Some(v) = token.strip_prefix("color=") {
-        let c = match v {
-            "auto" => ColorOption::ColorAuto,
-            "always" => ColorOption::ColorAlways,
-            "never" => ColorOption::ColorNever,
-            _ => return false,
-        };
-        extras.color = Some(c);
-        true
-    } else if let Some(v) = token.strip_prefix("wiki-link-count=") {
-        if v.is_empty() || !v.chars().all(|c| c.is_ascii_digit()) {
-            return false;
-        }
-        extras.wiki_link_count = Some(v.parse::<i64>().unwrap_or(i64::MAX));
-        true
-    } else {
-        false
-    }
-}
-
-/// The directives of an rc file as (line index, start, end, text), columns in
-/// chars. Comments are skipped; a quoted value may contain whitespace.
-fn tokens(text: &str) -> Vec<(usize, usize, usize, String)> {
-    let mut out = vec![];
-    for (n, line) in text.split('\n').enumerate() {
-        let chars: Vec<char> = line.chars().collect();
-        let mut i = 0;
-        while i < chars.len() {
-            if chars[i].is_whitespace() {
-                i += 1;
-                continue;
-            }
-            if chars[i] == '#' {
-                break;
-            }
-            let start = i;
-            while i < chars.len() && !chars[i].is_whitespace() {
-                if chars[i] == '=' && i + 1 < chars.len() && (chars[i + 1] == '"' || chars[i + 1] == '\'') {
-                    let q = chars[i + 1];
-                    i += 2;
-                    while i < chars.len() && chars[i] != q {
-                        i += 1;
-                    }
-                }
-                i += 1;
-            }
-            let end = i.min(chars.len());
-            out.push((n, start, end, chars[start..end].iter().collect()));
-        }
-    }
-    out
-}
-
-/// Blank out the `color=` / `wiki-link-count=` directives of an rc file,
-/// keeping every line and column. The text is returned unchanged when there
-/// are none.
-pub fn strip_extras(text: &str) -> (String, RcExtras) {
-    let mut extras = RcExtras::default();
-    if !text.contains("color=") && !text.contains("wiki-link-count=") {
-        return (text.to_string(), extras);
-    }
-    let mut lines: Vec<Vec<char>> = text.split('\n').map(|l| l.chars().collect()).collect();
-    for (n, start, end, token) in tokens(text) {
-        if extra_value(&token, &mut extras) {
-            for c in &mut lines[n][start..end] {
-                *c = ' ';
-            }
-        }
-    }
-    (lines.into_iter().map(|l| l.into_iter().collect::<String>()).collect::<Vec<_>>().join("\n"), extras)
-}
 
 /// Keys the parser understands in an rc file. Add new keys here too.
 const KNOWN_KEYS: &[&str] = &[
@@ -235,6 +155,7 @@ pub fn rc_has_problems(options: &Options, filename: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shelllint_core::interface::ColorOption;
 
     #[test]
     fn strips_only_valid_extras() {

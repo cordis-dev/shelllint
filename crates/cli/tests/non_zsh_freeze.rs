@@ -8,7 +8,7 @@
 // recorded one in `tests/freeze/hashes.txt`.
 //
 // Inputs (listed in `tests/freeze/manifest.txt`, with a hash of each input):
-//   * every `script` in `corpus/tests.jsonl` (2105 shell snippets that carry
+//   * every `script` in `corpus/tests.jsonl` (2250 shell snippets that carry
 //     oracle data; the other records in the corpus are Haskell test sources
 //     with no script), written out as `c<index>.sh`;
 //   * the fixture scripts: `crates/shelllint/tests/fixtures/*.sh`,

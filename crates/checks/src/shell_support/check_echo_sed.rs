@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkEchoSed`, lines 579-614 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkEchoSed`, lines 579-614 (5e068a5)
 
 use std::sync::LazyLock;
 

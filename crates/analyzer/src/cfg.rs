@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/CFG.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/CFG.hs (5e068a5)
 //
 // Constructs a Control Flow Graph from an AST.
 //
@@ -126,14 +126,16 @@ pub enum CFVariableProp {
     CFVPArray,
     CFVPAssociative,
     CFVPInteger,
+    CFVPReadonly,
 }
 
 impl CFVariableProp {
-    pub const ALL: [CFVariableProp; 4] = [
+    pub const ALL: [CFVariableProp; 5] = [
         CFVariableProp::CFVPExport,
         CFVariableProp::CFVPArray,
         CFVariableProp::CFVPAssociative,
         CFVariableProp::CFVPInteger,
+        CFVariableProp::CFVPReadonly,
     ];
     fn bit(self) -> u8 {
         1 << (self as u8)
@@ -141,7 +143,7 @@ impl CFVariableProp {
 }
 
 /// `S.Set CFVariableProp`
-// DIVERGENCE: a 4-bit set instead of a `Data.Set`. `Ord` is Haskell's
+// DIVERGENCE: a 5-bit set instead of a `Data.Set`. `Ord` is Haskell's
 // `Set` order (lexicographic on the ascending element list).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct PropSet(u8);
@@ -168,28 +170,34 @@ impl PropSet {
     pub fn to_asc_list(self) -> Vec<CFVariableProp> {
         CFVariableProp::ALL.into_iter().filter(|p| self.contains(*p)).collect()
     }
-    /// The raw 4-bit representation (bit n = `CFVariableProp` number n).
+    /// The raw 5-bit representation (bit n = `CFVariableProp` number n).
     pub fn bits(self) -> u8 {
         self.0
     }
     pub(crate) fn from_bits(b: u8) -> PropSet {
-        PropSet(b & 0xf)
+        PropSet(b & 0x1f)
     }
-    /// The position of this set among all 16 in Haskell `Set` order.
+    /// The position of this set among all 32 in Haskell `Set` order.
     pub(crate) fn rank(self) -> u8 {
         PROP_SET_RANK[self.0 as usize]
     }
     /// The set at `rank` in Haskell `Set` order.
     pub(crate) fn from_rank(rank: u8) -> PropSet {
-        PropSet(PROP_SET_BY_RANK[rank as usize & 0xf])
+        PropSet(PROP_SET_BY_RANK[rank as usize & 0x1f])
     }
 }
 
 /// `PropSet::rank` per bit pattern: the position of the pattern's ascending
 /// element list in lexicographic order (checked by `prop_set_rank_order`).
-const PROP_SET_RANK: [u8; 16] = [0, 1, 9, 2, 13, 6, 10, 3, 15, 8, 12, 5, 14, 7, 11, 4];
+const PROP_SET_RANK: [u8; 32] = [
+    0, 1, 17, 2, 25, 10, 18, 3, 29, 14, 22, 7, 26, 11, 19, 4, 31, 16, 24, 9, 28, 13, 21, 6, 30, 15, 23, 8, 27, 12, 20,
+    5,
+];
 /// The inverse of `PROP_SET_RANK`.
-const PROP_SET_BY_RANK: [u8; 16] = [0, 1, 3, 7, 15, 11, 5, 13, 9, 2, 6, 14, 10, 4, 12, 8];
+const PROP_SET_BY_RANK: [u8; 32] = [
+    0, 1, 3, 7, 15, 31, 23, 11, 27, 19, 5, 13, 29, 21, 9, 25, 17, 2, 6, 14, 30, 22, 10, 26, 18, 4, 12, 28, 20, 8, 24,
+    16,
+];
 
 impl Ord for PropSet {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
@@ -214,6 +222,10 @@ pub struct CfgParameters {
     pub cf_lastpipe: bool,
     /// Whether all elements in a pipeline count towards the exit status
     pub cf_pipefail: bool,
+    /// Treat 'source'd files as data-flow boundaries: don't inline their
+    /// bodies into the CFG. Bounds memory when many inputs source a shared
+    /// tree (each includer would otherwise re-analyze the whole tree).
+    pub cf_source_as_boundary: bool,
 }
 
 /// `data Scope = GlobalScope | LocalScope | PrefixScope`
@@ -353,9 +365,9 @@ mod tests {
 
     #[test]
     fn prop_set_rank_order() {
-        for a in 0..16u8 {
+        for a in 0..32u8 {
             assert_eq!(PropSet::from_rank(PropSet::from_bits(a).rank()), PropSet::from_bits(a));
-            for b in 0..16u8 {
+            for b in 0..32u8 {
                 let (x, y) = (PropSet::from_bits(a), PropSet::from_bits(b));
                 assert_eq!(x.cmp(&y), x.to_asc_list().cmp(&y.to_asc_list()), "{a} {b}");
             }

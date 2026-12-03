@@ -668,8 +668,8 @@
   "check": "checkCatastrophicRm",
   "severity": "warning",
   "message": "Warning: deletes a system directory.",
-  "bad": "rm -rf /home",
-  "good": "rm -r /home/${USER:?}/*"
+  "bad": "rm /bin/*",
+  "good": "rm /bin"
  },
  {
   "code": 2116,
@@ -686,14 +686,6 @@
   "message": "To run commands as another user, use su -c or sudo.",
   "bad": "su; rm file; su $USER",
   "good": "echo rm | su foo"
- },
- {
-  "code": 2118,
-  "check": "checkStderrPipe",
-  "severity": "error",
-  "message": "Ksh does not support |&. Use 2>&1 |.",
-  "bad": "#!/bin/ksh\nfoo |& bar",
-  "good": "#!/bin/bash\nfoo |& bar"
  },
  {
   "code": 2121,
@@ -1308,7 +1300,7 @@
   "check": "checkExit",
   "severity": "error",
   "message": "Can only exit with status 0-255. Other data should be written to stdout/stderr.",
-  "bad": "exit -1",
+  "bad": "exit 'hello world'",
   "good": "exit"
  },
  {
@@ -1780,7 +1772,7 @@
   "check": "checkOverwrittenExitCode",
   "severity": "warning",
   "message": "This $? refers to echo/printf, not a previous command. Assign to variable to avoid it being overwritten.",
-  "bad": "x; echo \"Exit is $?\"; [ $? -eq 0 ]",
+  "bad": "x; printf '%d' $?; [ $? -eq 0 ]",
   "good": "x; [ $? -eq 1 ]"
  },
  {
@@ -1884,8 +1876,48 @@
   "check": "checkRequireDoubleEquals",
   "severity": "style",
   "message": "Prefer == over = for string comparisons in Bash tests.",
-  "bad": "[[ $@ = $@ ]]",
+  "bad": "[ \\! = $x ]",
   "good": "[[ \"$x\" == \"$y\" ]]"
+ },
+ {
+  "code": 2339,
+  "check": "checkReturn",
+  "severity": "error",
+  "message": "Dash does not wrap negative return/exit values. Use a positive integer.",
+  "bad": "#!/bin/dash\nexit -1",
+  "good": "return"
+ },
+ {
+  "code": 2340,
+  "check": "checkExit",
+  "severity": "warning",
+  "message": "Exit codes wrap to the range of 0-255. Prefer a canonical exit code.",
+  "bad": "exit -1",
+  "good": "exit"
+ },
+ {
+  "code": 2341,
+  "check": "checkReturn",
+  "severity": "warning",
+  "message": "Bash wraps return codes to the range 0-255. Prefer a canonical return code.",
+  "bad": "return -1",
+  "good": "return"
+ },
+ {
+  "code": 3426,
+  "check": "checkReturn",
+  "severity": "error",
+  "message": "Return/exit values outside 0-255 are undefined in POSIX sh.",
+  "bad": "#!/bin/sh\nexit -1",
+  "good": "return"
+ },
+ {
+  "code": 9003,
+  "check": null,
+  "severity": "warning",
+  "message": "This arithmetic command exits with status 1 when its value is 0, which ends the script under set -e. Append '|| true', or use a=$((a+1)) instead.",
+  "bad": null,
+  "good": null
  },
  {
   "code": 9100,

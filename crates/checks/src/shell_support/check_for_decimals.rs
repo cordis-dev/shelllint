@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkForDecimals`, lines 80-88 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/ShellSupport.hs `checkForDecimals`, lines 80-88 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

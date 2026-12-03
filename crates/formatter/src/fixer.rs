@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the parts of ShellCheck src/ShellCheck/Fixer.hs (e11f964) that the
+// Port of the parts of ShellCheck src/ShellCheck/Fixer.hs (5e068a5) that the
 // formatters need: removeTabStops, mapPositions, the Fix semigroup and applyFix.
 //
 // DIVERGENCE: Fixer.hs is otherwise out of scope for Phase 1 (Task 17); this

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkEmptyCondition`, lines 3829-3832 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkEmptyCondition`, lines 3817-3820 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

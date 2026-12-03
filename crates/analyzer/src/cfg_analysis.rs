@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/CFGAnalysis.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/CFGAnalysis.hs (5e068a5)
 //
 // Data Flow Analysis on a Control Flow Graph.
 //
@@ -197,10 +197,10 @@ pub enum NumericalStatus {
 
 /// The set of possible sets of properties for this variable
 /// (`type VariableProperties = S.Set (S.Set CFVariableProp)`).
-// DIVERGENCE: a 16-bit set over the 16 possible `PropSet`s (bit n = the
+// DIVERGENCE: a 32-bit set over the 32 possible `PropSet`s (bit n = the
 // `PropSet` with bits n). `Ord` and iteration follow Haskell's `Set` order.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct VariableProperties(u16);
+pub struct VariableProperties(u32);
 
 impl VariableProperties {
     /// `S.empty`
@@ -214,12 +214,12 @@ impl VariableProperties {
     /// `S.toAscList`: the member sets, in Haskell `Set` order.
     pub fn sets(self) -> Vec<PropSet> {
         let ranked = self.ranked();
-        (0..16u8).filter(|r| ranked & (1 << r) != 0).map(PropSet::from_rank).collect()
+        (0..32u8).filter(|r| ranked & (1 << r) != 0).map(PropSet::from_rank).collect()
     }
     /// The member sets as a bit set over `PropSet::rank` (bit r = the set
     /// at rank r), so that ascending bits are Haskell `Set` order.
-    fn ranked(self) -> u16 {
-        let mut out = 0u16;
+    fn ranked(self) -> u32 {
+        let mut out = 0u32;
         let mut bits = self.0;
         while bits != 0 {
             let b = bits.trailing_zeros() as u8;
@@ -235,9 +235,9 @@ impl VariableProperties {
         self.0 == 0
     }
     /// The `PropSet`s (as bits of `self.0`) that contain `prop`.
-    fn having(prop: CFVariableProp) -> u16 {
+    fn having(prop: CFVariableProp) -> u32 {
         // Bit pattern b contains prop number i iff bit i of b is set.
-        const HAVING: [u16; 4] = [0xAAAA, 0xCCCC, 0xF0F0, 0xFF00];
+        const HAVING: [u32; 5] = [0xAAAA_AAAA, 0xCCCC_CCCC, 0xF0F0_F0F0, 0xFF00_FF00, 0xFFFF_0000];
         HAVING[prop as usize]
     }
     /// `any (S.member prop)`: some execution path has the property.
@@ -255,11 +255,12 @@ impl VariableProperties {
     }
     /// `S.map f`
     pub fn map(self, f: impl Fn(PropSet) -> PropSet) -> Self {
-        let mut out = 0u16;
-        for b in 0..16u8 {
-            if self.0 & (1 << b) != 0 {
-                out |= 1 << f(PropSet::from_bits(b)).bits();
-            }
+        let mut out = 0u32;
+        let mut bits = self.0;
+        while bits != 0 {
+            let b = bits.trailing_zeros() as u8;
+            bits &= bits - 1;
+            out |= 1 << f(PropSet::from_bits(b)).bits();
         }
         VariableProperties(out)
     }
@@ -279,7 +280,7 @@ impl Ord for VariableProperties {
             return Equal;
         }
         let d = diff.trailing_zeros();
-        let above = |x: u16| d < 15 && x >> (d + 1) != 0;
+        let above = |x: u32| d < 31 && x >> (d + 1) != 0;
         if a & (1 << d) != 0 {
             if above(b) { Less } else { Greater }
         } else if above(a) {
@@ -337,9 +338,20 @@ fn variable_may_have_state(state: &ProgramState, var: &str, property: CFVariable
     Some(value.variable_properties.any_has(property))
 }
 
+/// See if every execution path results in the variable containing a state
+fn variable_must_have_state(state: &ProgramState, var: &str, property: CFVariableProp) -> Option<bool> {
+    let value = state.variable_in_scope(var)?;
+    Some(value.variable_properties.all_have(property))
+}
+
 /// See if any execution path declares the variable an integer (declare -i).
 pub fn variable_may_be_declared_integer(state: &ProgramState, var: &str) -> Option<bool> {
     variable_may_have_state(state, var, CFVariableProp::CFVPInteger)
+}
+
+/// See if every execution path declares the variable readonly (readonly, declare -r).
+pub fn variable_must_be_declared_readonly(state: &ProgramState, var: &str) -> Option<bool> {
+    variable_must_have_state(state, var, CFVariableProp::CFVPReadonly)
 }
 
 /// See if any execution path suggests the variable may contain an integer value
@@ -354,18 +366,18 @@ mod tests {
 
     #[test]
     fn variable_properties_order_and_queries() {
-        // A deterministic sample of the 2^16 values, plus the small ones.
-        let mut xs: Vec<u16> = (0..256).collect();
+        // A deterministic sample of the 2^32 values, plus the small ones.
+        let mut xs: Vec<u32> = (0..256).collect();
         let mut seed = 0x2545_f491u32;
         for _ in 0..600 {
             seed ^= seed << 13;
             seed ^= seed >> 17;
             seed ^= seed << 5;
-            xs.push(seed as u16);
+            xs.push(seed);
         }
         for &a in &xs {
             let va = VariableProperties(a);
-            let mut naive: Vec<PropSet> = (0..16u8).filter(|b| a & (1 << b) != 0).map(PropSet::from_bits).collect();
+            let mut naive: Vec<PropSet> = (0..32u8).filter(|b| a & (1 << b) != 0).map(PropSet::from_bits).collect();
             naive.sort();
             assert_eq!(va.sets(), naive);
             for prop in CFVariableProp::ALL {

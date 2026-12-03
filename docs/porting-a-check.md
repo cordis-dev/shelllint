@@ -23,7 +23,7 @@ Each file starts with these two lines:
 
 ```rust
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkEchoWc`, lines 483-494 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkEchoWc`, lines 467-478 (5e068a5)
 ```
 
 ## 2. Register a `CheckEntry`
@@ -93,7 +93,7 @@ The brief gives a line span. The span covers the definition and its `where` clau
 
 ## 4. Helpers
 
-`crates/checks/src/support.rs` holds the top-level helpers that two or more checks share. The Analytics helpers are `checkList`, `runNodeAnalysis`, `nodeChecksToTreeCheck`, `checkCommand`, `hasFloatingPoint`, `isCondition`, `replaceStart`, `replaceEnd`, `replaceToken`, `surroundWith`, `fixWith`, `analyse`, `functions`, `doVariableFlowAnalysis` and `isSourced`. The Commands helpers are `checkGrepSendsPipefailImpl`, `returnOrExit`, `getSingleUnmodifiedBracedString` and `missingDestination`. Import them with `use crate::support::...`.
+`crates/checks/src/support.rs` holds the top-level helpers that two or more checks share. The Analytics helpers are `checkList`, `runNodeAnalysis`, `nodeChecksToTreeCheck`, `checkCommand`, `hasFloatingPoint`, `replaceStart`, `replaceEnd`, `replaceToken`, `surroundWith`, `fixWith`, `analyse`, `functions`, `doVariableFlowAnalysis` and `isSourced`. The Commands helpers are `checkGrepSendsPipefailImpl`, `returnOrExit`, `getSingleUnmodifiedBracedString` and `missingDestination`. Import them with `use crate::support::...`. `isCondition` is `is_condition` in `shelllint_analyzer::analyzerlib`.
 
 Any other helper goes in your own file as a private `fn`, including a top-level Haskell helper that only your check uses. Never edit `support.rs` or another check's file. If you need a shared helper changed, or you find a bug in one, report NEEDS_CONTEXT and include the exact change.
 
@@ -127,7 +127,7 @@ After that, `cargo test --workspace` must pass with no warnings.
 When a test and the oracle disagree, the test wins, because the gate is unit-level. Use the oracle only as a tiebreaker for behaviour the tests don't cover:
 
 ```
-printf '%s\n' 'script' | docker run --rm -i koalaman/shellcheck:latest -s bash -f gcc -
+printf '%s\n' 'script' | podman run --rm -i docker.io/koalaman/shellcheck:v0.12.0 -s bash -f gcc -
 ```
 
 ## 7. Rules

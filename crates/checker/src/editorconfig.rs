@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/EditorConfig.hs (e11f964), plus the
+// Port of ShellCheck src/ShellCheck/EditorConfig.hs (5e068a5), plus the
 // EditorConfig lookup of shellcheck.hs (`getEditorConfig`, `mergeConfigs`,
-// `isEditorConfigRejection`, lines 529-580) behind a filesystem trait.
+// `isEditorConfigRejection`, lines 554-606) behind a filesystem trait.
 //
 // Minimal support for reading shellcheck directives from EditorConfig
 // style files (https://editorconfig.org/). Only the `shellcheck.*` keys

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests for the port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 1612-1835:
+// Tests for the port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 1657-1880:
 // all $ expansions, variable names.
 //
 // The `prop_` tests whose parser is a plain reader run through the

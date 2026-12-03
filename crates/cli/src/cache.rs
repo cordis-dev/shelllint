@@ -23,8 +23,8 @@ use shelllint_checker::check_script_owned;
 use shelllint_core::data::SHELLCHECK_VERSION;
 use shelllint_core::extras::HOME_VAR;
 use shelllint_core::interface::{
-    CheckResult, CheckSpec, Comment, ErrorMessage, Fix, InsertionPoint, Position, PositionedComment, Replacement,
-    Severity, Shell, SystemInterface,
+    CheckResult, CheckSpec, Comment, ErrorMessage, ExtendedAnalysisMode, Fix, InsertionPoint, Position,
+    PositionedComment, Replacement, Severity, Shell, SystemInterface,
 };
 
 use crate::options::Options;
@@ -448,7 +448,13 @@ fn key_bytes(options: &Options, spec: &CheckSpec) -> Vec<u8> {
     }
     w.u8(shell_byte(spec.shell_type_override));
     w.u8(severity_byte(spec.min_severity));
-    w.opt_bool(spec.extended_analysis);
+    // The old `Option<bool>` encoding, plus 3 for `local`.
+    w.u8(match spec.extended_analysis {
+        None => 0,
+        Some(ExtendedAnalysisMode::ExtendedAnalysisNone) => 1,
+        Some(ExtendedAnalysisMode::ExtendedAnalysisFull) => 2,
+        Some(ExtendedAnalysisMode::ExtendedAnalysisLocal) => 3,
+    });
     w.u64(spec.optional_checks.len() as u64);
     for c in &spec.optional_checks {
         w.str(c);

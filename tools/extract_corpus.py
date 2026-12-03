@@ -283,11 +283,16 @@ def main():
                         target = cm.group(1).strip()
                         rest = rest[cm.end():]
                         codes = None
-                        if kind == "codes":
-                            lm = re.match(r"\s*\[([\d,\s]*)\]", rest)
-                            codes = [int(c) for c in re.findall(r"\d+", lm.group(1))]
+                        codes_re = r"\s*\[([\d,\s]*)\]"
+                        # Analytics: `verifyCodes f [codes] script`
+                        lm = re.match(codes_re, rest) if kind == "codes" else None
+                        if lm:
                             rest = rest[lm.end():]
-                        script, _ = read_string_expr(rest, 0)
+                        script, end = read_string_expr(rest, 0)
+                        if kind == "codes":
+                            # Commands: `verifyCodes f script [codes]`
+                            lm = lm or re.match(codes_re, rest[end:])
+                            codes = [int(c) for c in re.findall(r"\d+", lm.group(1))]
                         if target.startswith("("):
                             # Argful target, e.g. `(checkSudoArgs "x")`: the regex
                             # stops inside the parens, so `rest` starts at the

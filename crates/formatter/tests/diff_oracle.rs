@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Oracle tests for the `diff` formatter against koalaman/shellcheck (e11f964).
+// Oracle tests for the `diff` formatter against koalaman/shellcheck (5e068a5).
 //
 // Fixtures live in tests/golden/diff/. For each `<name>.sh`:
 //   <name>.json.txt  = docker run --rm -i -v $PWD:/mnt -w /mnt koalaman/shellcheck:latest -f json --norc <name>.sh

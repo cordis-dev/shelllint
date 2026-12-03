@@ -226,8 +226,10 @@ fn enable_cannot_turn_on_template_mode() {
         if name.contains('\0') {
             continue; // not passable in an argument
         }
+        // Not an optional check name, so it is rejected as upstream rejects
+        // any unknown --enable name (SupportFailure).
         let (code, _) = run(&["--norc", &format!("--enable={name}"), "-f", "gcc", "x.sh"], &d);
-        assert_eq!(code, 1, "{name}");
+        assert_eq!(code, 4, "{name}");
     }
     std::fs::write(d.join(".shellcheckrc"), "enable=template-jinja\n").unwrap();
     assert_eq!(run(&["-f", "gcc", "x.sh"], &d).0, 1);

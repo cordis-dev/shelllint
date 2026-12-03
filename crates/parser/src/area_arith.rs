@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 713-917:
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 720-924:
 // readArithmeticContents and its precedence ladder.
 //
 // The Haskell defines the ladder in a `where` block under

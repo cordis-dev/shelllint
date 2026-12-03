@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUuoc`, lines 570-578 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUuoc`, lines 554-562 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, StaticCheckDescription};

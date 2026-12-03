@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the check test helpers of ShellCheck (e11f964): Analytics.hs
+// Port of the check test helpers of ShellCheck (5e068a5): Analytics.hs
 // `verify`/`verifyNot`/`verifyTree`/`verifyNotTree`/`verifyCodes`/
 // `verifyCodesTree`/`producesComments`/`runAndGetComments`,
 // Checks/Commands.hs `verify`/`verifyNot`, Checks/ShellSupport.hs

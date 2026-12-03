@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkLocalScope`, lines 1025-1030 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkLocalScope`, lines 1144-1149 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_path_m, when_shell};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};

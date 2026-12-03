@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkReturn`, lines 490-493 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkReturn`, lines 547-548 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};
@@ -17,11 +17,5 @@ pub(crate) static ENTRY: CheckEntry = CheckEntry {
 };
 
 fn check_return(p: &Params<'_>, t: Id, c: &mut Comments) {
-    return_or_exit(
-        |id, c| c.err(id, 2151, "Only one integer 0-255 can be returned. Use stdout for other data."),
-        |id, c| c.err(id, 2152, "Can only return 0-255. Other data should be written to stdout."),
-        p.ast,
-        t,
-        c,
-    );
+    return_or_exit(false, p, t, c);
 }

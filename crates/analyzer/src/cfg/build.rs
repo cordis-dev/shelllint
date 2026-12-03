@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/CFG.hs (e11f964): `buildGraph`, the
+// Port of ShellCheck src/ShellCheck/CFG.hs (5e068a5): `buildGraph`, the
 // `CFM` graph-building monad, `build`, `handleCommand`, `buildAssignment`,
 // `tokenToParts` and the graph post-processing (`removeUnnecessary-
 // StructuralNodes`, `renumberGraph`, `renumberTopologically`).
@@ -376,18 +376,9 @@ impl<'a> Builder<'a> {
 
             Token::T_Assignment(..) => self.build_assignment(None, t),
 
-            Token::T_Backgrounded(body) => {
-                let body = *body;
-                let start = self.none();
-                let fork = self.subshell(id, "backgrounding '&'", |b| b.build(body));
-                let pid = self.new_node_range(CFSetBackgroundPid(id));
-                let status = self.new_node_range(CFSetExitCode(id));
+            Token::T_Backgrounded(body) => self.build_background(id, "backgrounding '&'", *body),
 
-                self.link_range(start, fork);
-                // Add a join from the fork to warn about variable changes
-                self.link_range_as(CFEFalseFlow, fork, pid);
-                self.link_ranges(&[start, pid, status])
-            }
+            Token::T_KshCoprocess(body) => self.build_background(id, "backgrounding '|&'", *body),
 
             Token::T_Backticked(body) => self.subshell(id, "`..` expansion", |b| b.sequentially(body)),
 
@@ -628,12 +619,20 @@ impl<'a> Builder<'a> {
 
             Token::T_SourceCommand(original_command, inlined_source) => {
                 let cmd = self.build(*original_command);
-                let end = self.none();
-                // `withReturn end` is the identity.
-                let inline = self.build(*inlined_source);
-                self.link_range(cmd, inline);
-                self.link_range(inline, end);
-                span_range(cmd, inline)
+                let source_as_boundary = self.ctx.cf_parameters.cf_source_as_boundary;
+                if source_as_boundary {
+                    // Data-flow boundary: do not inline the sourced body into the CFG.
+                    // Functions/vars it defines become opaque here; the file is
+                    // analyzed on its own when it is itself an input.
+                    cmd
+                } else {
+                    let end = self.none();
+                    // `withReturn end` is the identity.
+                    let inline = self.build(*inlined_source);
+                    self.link_range(cmd, inline);
+                    self.link_range(inline, end);
+                    span_range(cmd, inline)
+                }
             }
 
             Token::T_Subshell(body) => {
@@ -661,69 +660,98 @@ impl<'a> Builder<'a> {
         }
     }
 
+    fn build_background(&mut self, id: Id, reason: &'static str, body: Id) -> Range {
+        let start = self.none();
+        let fork = self.subshell(id, reason, |b| b.build(body));
+        let pid = self.new_node_range(CFSetBackgroundPid(id));
+        let status = self.new_node_range(CFSetExitCode(id));
+
+        self.link_range(start, fork);
+        // Add a join from the fork to warn about variable changes
+        self.link_range_as(CFEFalseFlow, fork, pid);
+        self.link_ranges(&[start, pid, status])
+    }
+
+    // DIVERGENCE (performance only): upstream allocates `end` before `token` and
+    // the branches. The DFA takes the lowest node first, so a low `end` (which
+    // merges every `;;` body) is redone after each body: cubic in the number of
+    // branches (800 take minutes). `end` is allocated after the branches instead,
+    // as before 5e068a5, and the `;;` bodies are linked to it once it exists.
+    // The edges are the same.
     fn build_case(&mut self, t: Id, list: &[(CaseType, Vec<Id>, Vec<Id>)]) -> Range {
-        let ast = self.ast;
         let start = self.none();
         let token = self.build(t);
-        let branches: Vec<(CaseType, Range, Range)> = list
-            .iter()
-            .map(|(typ, cond, body)| {
-                // buildBranch
-                let c = self.build_cond(cond);
-                let b = self.sequentially(body);
-                self.link_range(c, b);
-                (*typ, c, b)
-            })
-            .collect();
+        let mut breaks = Vec::new();
+        let branches: Vec<(Range, Range, Range, Range)> =
+            list.iter().map(|(typ, cond, body)| self.build_branch(&mut breaks, *typ, cond, body)).collect();
         let end = self.none();
+        for body in breaks {
+            self.link_range(body, end);
+        }
 
-        let (_, first_cond, _) = branches[0];
-        let (_, _, last_body) = *branches.last().unwrap();
+        let (first_cond, _, _, _) = branches[0];
 
         self.link_range(start, token);
         self.link_range(token, first_cond);
-        for w in branches.windows(2) {
-            // linkBranch
-            let (typ, cond, body) = w[0];
-            let (_, next_cond, next_body) = w[1];
-            // Failure case
-            self.link_range(cond, next_cond);
-            // After body
-            match typ {
-                CaseType::CaseBreak => self.link_range(body, end),
-                CaseType::CaseFallThrough => self.link_range(body, next_body),
-                CaseType::CaseContinue => self.link_range(body, next_cond),
+        // `zip branches (tail branches ++ [(end, end, undefined, undefined)])`
+        for (i, &(_, _, next_cond, next_body)) in branches.iter().enumerate() {
+            let (cond2, body2) = match branches.get(i + 1) {
+                Some(&(cond2, body2, _, _)) => (cond2, body2),
+                None => (end, end),
             };
-        }
-        self.link_range(last_body, end);
-
-        // Find a *) if any
-        let is_catch_all = |c: Id| {
-            word_to_exact_pseudo_glob(ast, c)
-                .map(|pg| pseudo_glob_is_superset_of(&pg, &[PseudoGlob::PGMany]))
-                .unwrap_or(false)
-        };
-        let has_catch_all = |(_, cond, _): &(CaseType, Vec<Id>, Vec<Id>)| cond.iter().any(|&c| is_catch_all(c));
-        if !list.iter().any(has_catch_all) {
-            // There's no *) branch, so assume we can fall through
-            self.link_range(token, end);
+            // linkBranch
+            self.link_range(next_cond, cond2);
+            self.link_range(next_body, body2);
         }
 
         span_range(start, end)
     }
 
+    /// `buildBranch end (typ, cond, body)`: (condNode, bodyNode, nextCondNode, nextBodyNode).
+    /// A `;;` body is pushed to `breaks`, to be linked to `end` (see `build_case`).
+    fn build_branch(
+        &mut self,
+        breaks: &mut Vec<Range>,
+        typ: CaseType,
+        cond: &[Id],
+        body: &[Id],
+    ) -> (Range, Range, Range, Range) {
+        let body_node = self.sequentially(body);
+        let cond_node = self.build_cond(body_node, cond);
+        let next_cond_node = self.none();
+        let next_body_node = self.none();
+        match typ {
+            CaseType::CaseBreak => breaks.push(body_node),
+            CaseType::CaseFallThrough => {
+                self.link_range(body_node, next_body_node);
+            }
+            CaseType::CaseContinue => {
+                self.link_range(body_node, next_cond_node);
+            }
+        };
+        self.link_range(cond_node, next_cond_node);
+        (cond_node, body_node, next_cond_node, next_body_node)
+    }
+
     /// for a | b | c, evaluate each in turn and allow short circuiting
-    fn build_cond(&mut self, list: &[Id]) -> Range {
-        let start = self.none();
-        let conds: Vec<Range> = list.iter().map(|&c| self.build(c)).collect();
-        let end = self.none();
-        let mut all = vec![start];
-        all.extend(&conds);
-        self.link_ranges(&all);
-        for c in conds {
-            self.link_range(c, end);
+    fn build_cond(&mut self, body: Range, list: &[Id]) -> Range {
+        let Some((&alt, rest)) = list.split_first() else {
+            return self.none();
+        };
+        let ast = self.ast;
+        let alt_node = self.build(alt);
+        self.link_range(alt_node, body);
+
+        let is_catch_all = word_to_exact_pseudo_glob(ast, alt)
+            .map(|pg| pseudo_glob_is_superset_of(&pg, &[PseudoGlob::PGMany]))
+            .unwrap_or(false);
+
+        let next_node = self.build_cond(body, rest);
+        if !is_catch_all {
+            self.link_range(alt_node, next_node);
         }
-        span_range(start, end)
+
+        span_range(alt_node, next_node)
     }
 
     /// `doBranches` of `T_IfExpression`
@@ -807,45 +835,52 @@ impl<'a> Builder<'a> {
     }
 
     /// `handleCommand cmd vars args literalCmd`; `args` is non-empty.
-    fn handle_command(&mut self, cmd: Id, vars: &[Id], args: &[Id], literal_cmd: Option<String>) -> Range {
+    fn handle_command(&mut self, simple_cmd_token: Id, vars: &[Id], args: &[Id], literal_cmd: Option<String>) -> Range {
         let ast = self.ast;
         // TODO: Handle assignments in declaring commands
         match literal_cmd.as_deref() {
             Some("exit") => self.regular_expansion(vars, args, |b| b.handle_exit()),
             Some("return") => self.regular_expansion(vars, args, |b| b.handle_return()),
-            Some("unset") => self.regular_expansion_with_status(vars, args, |b| b.handle_unset(args)),
+            Some("unset") => self.regular_expansion_with_status(simple_cmd_token, vars, args, |b| b.handle_unset(args)),
 
-            Some("declare") | Some("local") | Some("typeset") => self.handle_declare(args),
-
-            Some("printf") => self.regular_expansion_with_status(vars, args, |b| b.handle_printf(args)),
-            Some("wait") => self.regular_expansion_with_status(vars, args, |b| b.handle_wait(args)),
-
-            Some("mapfile") | Some("readarray") => {
-                self.regular_expansion_with_status(vars, args, |b| b.handle_mapfile(args))
+            Some("declare" | "local" | "typeset" | "readonly") => {
+                self.handle_declare(simple_cmd_token, args, literal_cmd.as_deref())
             }
 
-            Some("read") => self.regular_expansion_with_status(vars, args, |b| b.handle_read(args)),
+            Some("printf") => {
+                self.regular_expansion_with_status(simple_cmd_token, vars, args, |b| b.handle_printf(args))
+            }
+            Some("wait") => self.regular_expansion_with_status(simple_cmd_token, vars, args, |b| b.handle_wait(args)),
+
+            Some("mapfile") | Some("readarray") => {
+                self.regular_expansion_with_status(simple_cmd_token, vars, args, |b| {
+                    b.handle_mapfile(simple_cmd_token, args)
+                })
+            }
+
+            Some("read") => self
+                .regular_expansion_with_status(simple_cmd_token, vars, args, |b| b.handle_read(simple_cmd_token, args)),
 
             Some("DEFINE_boolean") | Some("DEFINE_float") | Some("DEFINE_integer") | Some("DEFINE_string") => {
-                self.regular_expansion_with_status(vars, args, |b| b.handle_define(args))
+                self.regular_expansion_with_status(simple_cmd_token, vars, args, |b| b.handle_define(args))
             }
 
             // This will mostly behave like 'command' but ok
             Some("builtin") => match args {
                 [_, newcmd, ..] => {
                     let newcmd = *newcmd;
-                    self.handle_command(newcmd, vars, &args[1..], get_literal_string(ast, newcmd))
+                    self.handle_command(simple_cmd_token, vars, &args[1..], get_literal_string(ast, newcmd))
                 }
-                _ => self.handle_others(cmd, vars, args, literal_cmd),
+                _ => self.handle_others(simple_cmd_token, vars, args, literal_cmd),
             },
             Some("command") => match args {
                 [_, newcmd, ..] => {
                     let newcmd = *newcmd;
-                    self.handle_others(newcmd, vars, &args[1..], get_literal_string(ast, newcmd))
+                    self.handle_others(simple_cmd_token, vars, &args[1..], get_literal_string(ast, newcmd))
                 }
-                _ => self.handle_others(cmd, vars, args, literal_cmd),
+                _ => self.handle_others(simple_cmd_token, vars, args, literal_cmd),
             },
-            _ => self.handle_others(cmd, vars, args, literal_cmd),
+            _ => self.handle_others(simple_cmd_token, vars, args, literal_cmd),
         }
     }
 
@@ -910,9 +945,8 @@ impl<'a> Builder<'a> {
     }
 
     /// `handleDeclare (cmd NE.:| args)`
-    fn handle_declare(&mut self, all: &[Id]) -> Range {
+    fn handle_declare(&mut self, simple_cmd_token: Id, all: &[Id], literal_cmd: Option<&str>) -> Range {
         let ast = self.ast;
-        let cmd = all[0];
         let args = &all[1..];
         let is_func = self.ctx.cf_is_function;
 
@@ -921,19 +955,22 @@ impl<'a> Builder<'a> {
         let associative = has("A");
         let array = has("a") || associative;
         let integer = has("i");
-        // `func = "f" `elem` opts || "F" `elem` opts` is unused.
+        let func = has("f") || has("F");
         let global = has("g");
         let export = has("x");
+        // 'readonly' is like 'declare -r', except it doesn't make variables local
+        let is_readonly_command = literal_cmd == Some("readonly");
+        let readonly = has("r") || is_readonly_command;
         let writer: fn(String, CFValue) -> CFEffect = if global {
             CFWriteGlobal
-        } else if is_func {
+        } else if is_func && !is_readonly_command {
             CFWriteLocal
         } else {
             CFWriteVariable
         };
         let scope = if global {
             Some(Scope::GlobalScope)
-        } else if is_func {
+        } else if is_func && !is_readonly_command {
             Some(Scope::LocalScope)
         } else {
             None
@@ -951,6 +988,10 @@ impl<'a> Builder<'a> {
         }
         if associative {
             added_list.push(CFVPAssociative);
+        }
+        // 'readonly -f' and 'declare -rf' apply to functions, not variables
+        if readonly && !func {
+            added_list.push(CFVPReadonly);
         }
         let added_props = PropSet::from_props(&added_list);
 
@@ -1040,7 +1081,7 @@ impl<'a> Builder<'a> {
         let assignments = self.new_node_range(CFApplyEffects(assignments));
         let added_props = if added.is_empty() { self.none() } else { self.new_node_range(CFApplyEffects(added)) };
         let removed_props = if removed.is_empty() { self.none() } else { self.new_node_range(CFApplyEffects(removed)) };
-        let result = self.new_node_range(CFSetExitCode(cmd));
+        let result = self.new_node_range(CFSetExitCode(simple_cmd_token));
         self.link_ranges(&[before, assignments, added_props, removed_props, result])
     }
 
@@ -1071,9 +1112,8 @@ impl<'a> Builder<'a> {
     }
 
     /// `handleMapfile (cmd NE.:| args)`
-    fn handle_mapfile(&mut self, all: &[Id]) -> Range {
+    fn handle_mapfile(&mut self, simple_cmd_token: Id, all: &[Id]) -> Range {
         let ast = self.ast;
-        let cmd = all[0];
         let args = &all[1..];
         let get_from_arg = || {
             let flags = get_gnu_opts(ast, FLAGS_FOR_MAPFILE, args)?;
@@ -1089,14 +1129,14 @@ impl<'a> Builder<'a> {
             Some((c, name))
         };
         let get_from_fallback = || args.iter().rev().find_map(|&c| get_if_var(c));
-        let (id, name) = get_from_arg().or_else(get_from_fallback).unwrap_or_else(|| (cmd, "MAPFILE".to_string()));
+        let (id, name) =
+            get_from_arg().or_else(get_from_fallback).unwrap_or_else(|| (simple_cmd_token, "MAPFILE".to_string()));
         self.new_node_range(CFApplyEffects(vec![IdTagged(id, CFWriteVariable(name, CFValueArray))]))
     }
 
     /// `handleRead (cmd NE.:| args)`
-    fn handle_read(&mut self, all: &[Id]) -> Range {
+    fn handle_read(&mut self, simple_cmd_token: Id, all: &[Id]) -> Range {
         let ast = self.ast;
-        let cmd = all[0];
         let args = &all[1..];
 
         let with_array = |flags: &[Opt]| -> Option<Vec<IdTagged<CFEffect>>> {
@@ -1122,7 +1162,7 @@ impl<'a> Builder<'a> {
             let mut names: Vec<(Id, String)> =
                 args.iter().rev().map_while(|&c| get_literal_string(ast, c).map(|s| (c, s))).collect();
             names.reverse();
-            let names_or_default = if names.is_empty() { vec![(cmd, "REPLY".to_string())] } else { names };
+            let names_or_default = if names.is_empty() { vec![(simple_cmd_token, "REPLY".to_string())] } else { names };
             let has_dash_a = get_generic_opts(ast, args).iter().any(|(f, _)| f == "a");
             names_or_default
                 .into_iter()
@@ -1177,10 +1217,16 @@ impl<'a> Builder<'a> {
         self.link_ranges(&all)
     }
 
-    /// `regularExpansionWithStatus vars args@(cmd NE.:| _) p`
-    fn regular_expansion_with_status(&mut self, vars: &[Id], args: &[Id], p: impl FnOnce(&mut Self) -> Range) -> Range {
+    /// `regularExpansionWithStatus vars args p`
+    fn regular_expansion_with_status(
+        &mut self,
+        simple_cmd_token: Id,
+        vars: &[Id],
+        args: &[Id],
+        p: impl FnOnce(&mut Self) -> Range,
+    ) -> Range {
         let initial = self.regular_expansion(vars, args, p);
-        let status = self.new_node_range(CFSetExitCode(args[0]));
+        let status = self.new_node_range(CFSetExitCode(simple_cmd_token));
         self.link_range(initial, status)
     }
 
@@ -1321,39 +1367,59 @@ fn structural_collapse(
     is_structural: &dyn Fn(Node) -> bool,
     edges: &[(Node, Node, CFEdge)],
 ) -> (BTreeSet<(Node, Node, CFEdge)>, BTreeMap<Node, Node>) {
-    // `inDegree` counts sources and `outDegree` targets (Haskell's naming);
-    // `isLinear` needs both to be 1, so the swap is harmless.
     let mut in_degree = vec![0u32; max_node + 1];
     let mut out_degree = vec![0u32; max_node + 1];
     for &(from, to, l) in edges {
         if l == CFEFlow {
-            in_degree[from as usize] += 1;
-            out_degree[to as usize] += 1;
+            in_degree[to as usize] += 1;
+            out_degree[from as usize] += 1;
         }
     }
     let is_candidate = |n: Node| is_structural(n) && in_degree[n as usize] == 1 && out_degree[n as usize] == 1;
     let edges_to_collapse: BTreeSet<(Node, Node, CFEdge)> =
         edges.iter().filter(|&&(a, b, l)| l == CFEFlow && is_candidate(a) && is_candidate(b)).copied().collect();
 
-    // `M.fromList $ map orderEdge $ S.toList edgesToCollapse`: later keys win.
+    // `M.fromList $ map (\(a,b,_) -> (a,b)) $ S.toList edgesToCollapse`: later keys win.
     let mut remapping: BTreeMap<Node, Node> = BTreeMap::new();
     for &(a, b, _) in &edges_to_collapse {
-        let (k, v) = if a < b { (b, a) } else { (a, b) };
-        remapping.insert(k, v);
+        remapping.insert(a, b);
     }
     // `recursiveRemapping = M.mapWithKey (\c _ -> recursiveLookup remapping c) remapping`
     //
-    // DIVERGENCE (performance only): every key maps to a smaller node, so
-    // walking the keys in ascending order lets each lookup reuse the result
-    // for its target instead of following the chain again. Following every
-    // chain afresh is quadratic in the chain length (one simple command with
-    // 20000 words); Haskell avoids that only because the values are lazy.
-    // Haskell loops forever on a structural self loop (which the builder
-    // never creates); a self loop maps to itself here.
+    // DIVERGENCE (performance only): each chain is followed once, and every
+    // node on it gets the chain's end, so later lookups stop at the first
+    // resolved node. Following every chain afresh is quadratic in the chain
+    // length (one simple command with 20000 words); Haskell avoids that only
+    // because the values are lazy. Haskell loops forever on a structural
+    // cycle (which the builder never creates); here the cycle's nodes map to
+    // the node where the walk met itself.
     let mut recursive: BTreeMap<Node, Node> = BTreeMap::new();
-    for (&c, &x) in &remapping {
-        let target = if x == c { c } else { recursive.get(&x).copied().unwrap_or(x) };
-        recursive.insert(c, target);
+    let mut path: Vec<Node> = Vec::new();
+    let mut on_path = vec![false; max_node + 1];
+    for &c in remapping.keys() {
+        if recursive.contains_key(&c) {
+            continue;
+        }
+        path.clear();
+        let mut node = c;
+        let target = loop {
+            if let Some(&t) = recursive.get(&node) {
+                break t;
+            }
+            match remapping.get(&node) {
+                None => break node,
+                Some(_) if on_path[node as usize] => break node,
+                Some(&next) => {
+                    on_path[node as usize] = true;
+                    path.push(node);
+                    node = next;
+                }
+            }
+        };
+        for &n in &path {
+            on_path[n as usize] = false;
+            recursive.insert(n, target);
+        }
     }
     (edges_to_collapse, recursive)
 }
@@ -1437,10 +1503,10 @@ pub fn build_graph(params: &CfgParameters, ast: &Ast, root: Id) -> CfgResult {
     CfgResult { cf_graph: graph, id_to_range, assoc, post_idom, post_root }
 }
 
-/// A removed node always maps to a smaller surviving node, so "remap[n] != n"
+/// A removed node always maps to a surviving node, so "remap[n] != n"
 /// identifies exactly the removed ones.
 fn recursive_keys_check(recursive: &BTreeMap<Node, Node>, remap: &[Node]) {
-    debug_assert!(recursive.iter().all(|(&k, &v)| v < k && remap[v as usize] == v));
+    debug_assert!(recursive.iter().all(|(_, &v)| remap[v as usize] == v));
 }
 
 #[cfg(test)]
@@ -1494,10 +1560,10 @@ mod tests {
             assoc: vec![(Id(0), 3)],
         };
         let after = Cfw {
-            nodes: vec![(1, s()), (2, s()), (4, s())],
-            edges: vec![(1, 2, CFEFlow), (2, 4, CFEFlow)],
-            mapping: vec![(Id(0), (2, 2))],
-            assoc: vec![(Id(0), 2)],
+            nodes: vec![(1, s()), (3, s()), (4, s())],
+            edges: vec![(1, 3, CFEFlow), (3, 4, CFEFlow)],
+            mapping: vec![(Id(0), (3, 3))],
+            assoc: vec![(Id(0), 3)],
         };
         assert_eq!(after, remove_unnecessary_structural_nodes(before));
     }

@@ -10,7 +10,9 @@
 //! `options_json` is an object; every key is optional:
 //! `{"filename": "script.sh", "shell": "bash", "include": [2086],
 //!   "exclude": [2034], "severity": "style", "enable": ["require-variable-braces"],
-//!   "extended_analysis": true, "check_sourced": false}`.
+//!   "extended_analysis": "full", "check_sourced": false}`.
+//! `extended_analysis` is `"full"`, `"local"` or `"none"`; `true` and `false`
+//! still mean `"full"` and `"none"`.
 //! Keys mirror the CLI flags (`--shell`, `--include`, `--exclude`,
 //! `--severity`, `--enable`, `--extended-analysis`, `--sourced`). Unknown keys
 //! are an error. `source`/`source-path` are not followed here: there is no
@@ -22,7 +24,9 @@ use wasm_bindgen::prelude::*;
 
 use shelllint_checker::{check_script, optional_checks};
 use shelllint_core::data::{SHELLCHECK_VERSION, shell_for_executable};
-use shelllint_core::interface::{CheckResult, CheckSpec, Fix, Severity, empty_check_spec, new_system_interface};
+use shelllint_core::interface::{
+    CheckResult, CheckSpec, ExtendedAnalysisMode, Fix, Severity, empty_check_spec, new_system_interface,
+};
 use shelllint_formatter::fixer::{apply_fix, merge_fixes};
 use shelllint_formatter::{Formatter, haskell_lines, json1};
 
@@ -39,7 +43,8 @@ struct Options {
     exclude: Vec<i64>,
     severity: Option<String>,
     enable: Vec<String>,
-    extended_analysis: Option<bool>,
+    /// `true`/`false`, or `"full"`/`"local"`/`"none"` (`"true"`/`"false"` too).
+    extended_analysis: Option<Value>,
     check_sourced: bool,
 }
 
@@ -78,7 +83,19 @@ fn build_spec(script: &str, opts: &Options) -> Result<CheckSpec, String> {
     // An empty `include` means "no include list", as in the CLI.
     spec.included_warnings = (!opts.include.is_empty()).then(|| opts.include.clone());
     spec.optional_checks = opts.enable.clone();
-    spec.extended_analysis = opts.extended_analysis;
+    // A JSON bool is the name `true` (= full) or `false` (= none), which `from_name` takes.
+    spec.extended_analysis = opts
+        .extended_analysis
+        .as_ref()
+        .map(|v| {
+            let name = match v {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            ExtendedAnalysisMode::from_name(&name)
+                .ok_or_else(|| format!("invalid options: unknown extended_analysis value: {name}"))
+        })
+        .transpose()?;
     spec.check_sourced = opts.check_sourced;
     Ok(spec)
 }
@@ -150,7 +167,7 @@ pub fn list_checks() -> String {
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
 }
 
-/// The ShellCheck version this port follows, e.g. `0.11.0`.
+/// The ShellCheck version this port follows, e.g. `0.12.0`.
 #[wasm_bindgen]
 pub fn version() -> String {
     SHELLCHECK_VERSION.to_string()

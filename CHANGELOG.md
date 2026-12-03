@@ -8,6 +8,34 @@ Each release also states which upstream ShellCheck commit it ports.
 
 ## [Unreleased]
 
+Ports ShellCheck at upstream commit `5e068a5` (`v0.12.0`), up from `e11f964`. The
+upstream changes in that range are listed under "ShellCheck v0.12.0" below.
+
+### ShellCheck v0.12.0
+
+- ksh: `cmd |&` starts a coprocess (SC2118 is gone), and `read -p`/`<&p` read from it.
+- `--extended-analysis` takes `full`, `local` (sourced files are boundaries for data
+  flow) or `none`; `true` and `false` still work. The same values work in
+  `# shellcheck extended-analysis=` and `.shellcheckrc`.
+- `--shell` accepts only sh, bash, dash, ksh and busybox (and zsh, which shelllint
+  adds); `-s ash` is now an error, and `--fallback-shell` takes the same list.
+  `--enable` rejects unknown check names (exit 4).
+- `.shellcheckrc` problems are reported: SC1107 for an unknown key, SC1103 for an
+  unknown shell, and so on. An rc file that can't be read makes the exit code 2, and
+  a dangling `.shellcheckrc` symlink stops the search for one.
+- `return`/`exit` values are checked per shell: SC2339 (dash and busybox don't wrap
+  negative values), SC2340 (exit codes wrap), SC2341 (bash wraps return codes) and
+  SC3426 (undefined in POSIX sh).
+- `disable=` values are checked: `disable=foo` says "Unknown disable value 'foo'".
+- A leading `# /path ...` comment gives SC1113 but no longer stops the parse, and
+  `[ '!' = "$x" ]` is a comparison, not a negation.
+- SC2337 (grep -q/-m/-L in a pipefail pipeline) no longer fires for `-m`/`-L` unless
+  `set -e` is on or the pipeline is a condition, and has a new message.
+- SC2064 skips readonly variables; SC2114 and SC2115 catch `rm /bin/*` and
+  `rm -rf /etc/..`; SC2185 knows `-files0-from`; SC2016 knows `yq`; and SC2145,
+  SC2147, SC2218, SC2319 and SC2320 follow upstream's fixes. `builtin set -e` and
+  `shopt -s` count, and pipefail is honoured in every shell.
+
 ### Added
 
 - `--local-sources` only follows sources inside the current folder, without following

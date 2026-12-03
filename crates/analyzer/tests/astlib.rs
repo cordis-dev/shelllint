@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the prop_ tests in ShellCheck src/ShellCheck/ASTLib.hs (e11f964)
+// Port of the prop_ tests in ShellCheck src/ShellCheck/ASTLib.hs (5e068a5)
 //
 // None of the 61 ASTLib unit tests parse a script: they are either on
 // hand-built single-token trees or on plain strings, so none needs

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Data.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Data.hs (5e068a5)
 
 use crate::interface::Shell;
 
 // DIVERGENCE: Haskell takes this from Paths_ShellCheck; the pinned reference
-// is ShellCheck 0.11.0 (ShellCheck.cabal).
-pub const SHELLCHECK_VERSION: &str = "0.11.0"; // VERSIONSTRING
+// is ShellCheck 0.12.0 (ShellCheck.cabal).
+pub const SHELLCHECK_VERSION: &str = "0.12.0"; // VERSIONSTRING
 
 pub const INTERNAL_VARIABLES: &[&str] = &[
     // Generic
@@ -416,6 +416,8 @@ pub const UNARY_TEST_OPS: &[&str] = &[
     "!", "-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h", "-L", "-k", "-p", "-r", "-s", "-S", "-t", "-u", "-w", "-x",
     "-O", "-G", "-N", "-z", "-n", "-o", "-v", "-R",
 ];
+
+pub const SUPPORTED_SHELL_DIALECTS: &[&str] = &["sh", "bash", "dash", "ksh", "busybox"];
 
 pub fn shell_for_executable(name: &str) -> Option<Shell> {
     match name {

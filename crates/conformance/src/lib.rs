@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Conformance harness for the port of ShellCheck (e11f964); no Haskell counterpart
+// Conformance harness for the port of ShellCheck (5e068a5); no Haskell counterpart
 //
 // Loads corpus/tests.jsonl and runs each record against the hooks exposed by
 // the parser / analyzer / checker crates (feature-gated until those exist).
@@ -180,18 +180,18 @@ mod tests {
     #[test]
     fn loads_corpus() {
         let recs = load_corpus(&default_corpus_dir().join("tests.jsonl")).unwrap();
-        // The brief said 2,105; that is the number of records with oracle
-        // data. The file actually has 2,334 records (incl. 225 unit, 4 unparsed).
-        assert_eq!(recs.len(), 2334);
-        assert_eq!(recs.iter().filter(|r| r.kind == "node").count(), 1386);
-        assert_eq!(recs.iter().filter(|r| r.oracle_codes.is_some()).count(), 2105);
+        // 2,250 records carry oracle data; the file has 2,508 records in all
+        // (incl. 254 unit, 4 unparsed).
+        assert_eq!(recs.len(), 2508);
+        assert_eq!(recs.iter().filter(|r| r.kind == "node").count(), 1455);
+        assert_eq!(recs.iter().filter(|r| r.oracle_codes.is_some()).count(), 2250);
     }
 
     #[test]
     fn oracle_full_covers_every_parity_script() {
         let recs = load_corpus(&default_corpus_dir().join("tests.jsonl")).unwrap();
         let full = load_oracle_full(&default_corpus_dir().join("oracle-full.jsonl")).unwrap();
-        assert_eq!(full.len(), 2105);
+        assert_eq!(full.len(), 2250);
         for r in recs.iter().filter(|r| r.oracle_codes.is_some()) {
             let o = full.get(&r.key()).unwrap_or_else(|| panic!("no oracle-full entry for {}", r.key()));
             assert_eq!(o.shell, r.oracle_shell, "{}", r.key());

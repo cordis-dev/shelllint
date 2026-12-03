@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnusedAssignments`, lines 2567-2589 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnusedAssignments`, lines 2561-2583 (5e068a5)
 
 use std::collections::{BTreeMap, BTreeSet};
 

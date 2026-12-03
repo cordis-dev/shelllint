@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Regression tests for checks of the port of ShellCheck (e11f964) whose
+// Regression tests for checks of the port of ShellCheck (5e068a5) whose
 // position, message or count diverged from the oracle; no Haskell
 // counterpart (the Haskell tests only check whether a check fires).
 //
-// Expected values come from the oracle (shellcheck v0.11.0-171-ge11f964,
-// `-f gcc --norc -o all`).
+// Expected values come from the oracle (shellcheck v0.12.0,
+// `-f gcc --norc -o all`), except the SC2329 trap tests, which follow the
+// divergence in docs/divergences.md (a trap handler counts as invoked).
 
 use shelllint_analyzer::analyzerlib::*;
 use shelllint_analyzer::api::entry_test_checker;

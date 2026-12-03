@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkPrefixAssignmentReference`, lines 2849-2868 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkPrefixAssignmentReference`, lines 2845-2864 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

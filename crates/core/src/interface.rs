@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Interface.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Interface.hs (5e068a5)
 
 use crate::ast::Id;
 
@@ -136,7 +136,7 @@ pub struct CheckSpec {
     // explicitly (the `--severity` flag); only then does it win over a
     // `severity=` key in `.shellcheckrc` or a file-level directive.
     pub min_severity_explicit: bool,
-    pub extended_analysis: Option<bool>,
+    pub extended_analysis: Option<ExtendedAnalysisMode>,
     pub optional_checks: Vec<String>,
     // DIVERGENCE: not in upstream. Variable names (a trailing `*` is a prefix
     // glob) to treat as assigned for SC2154, from `--external-vars`.
@@ -243,7 +243,7 @@ pub struct AnalysisSpec {
     pub execution_mode: ExecutionMode,
     pub check_sourced: bool,
     pub optional_checks: Vec<String>,
-    pub extended_analysis: Option<bool>,
+    pub extended_analysis: Option<ExtendedAnalysisMode>,
     // DIVERGENCE: not in upstream; see `CheckSpec::external_vars`.
     pub external_vars: Vec<String>,
     pub safe_vars: Vec<String>,
@@ -436,6 +436,29 @@ pub enum ColorOption {
     ColorAuto,
     ColorAlways,
     ColorNever,
+}
+
+/// The scope of the data-flow ("extended") analysis
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum ExtendedAnalysisMode {
+    /// No data-flow analysis.
+    ExtendedAnalysisNone,
+    /// Dataflow analysis stops at 'source' boundaries
+    ExtendedAnalysisLocal,
+    /// Whole-program: data flow is followed into sourced files.
+    ExtendedAnalysisFull,
+}
+
+impl ExtendedAnalysisMode {
+    /// `full`/`local`/`none`, or the historical `true` (= full) and `false` (= none).
+    pub fn from_name(s: &str) -> Option<ExtendedAnalysisMode> {
+        match s {
+            "full" | "true" => Some(ExtendedAnalysisMode::ExtendedAnalysisFull),
+            "local" => Some(ExtendedAnalysisMode::ExtendedAnalysisLocal),
+            "none" | "false" => Some(ExtendedAnalysisMode::ExtendedAnalysisNone),
+            _ => None,
+        }
+    }
 }
 
 // For testing

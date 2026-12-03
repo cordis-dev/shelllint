@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCdAndBack`, lines 2921-2944 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCdAndBack`, lines 2917-2940 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_command};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

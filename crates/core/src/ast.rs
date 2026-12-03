@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/AST.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/AST.hs (5e068a5)
 //
 // DIVERGENCE: Haskell's `Token = OuterToken Id (InnerToken Token)` is a tree of
 // boxed values. Here every token lives in an arena (`Ast`) and refers to its
@@ -88,6 +88,7 @@ pub enum Token {
     T_UnparsedIndex(Pos, String),
     T_Assignment(AssignmentMode, String, Vec<Id>, Id),
     T_Backgrounded(Id),
+    T_KshCoprocess(Id),
     T_Backticked(Vec<Id>),
     T_Bang,
     T_Banged(Id),
@@ -183,7 +184,10 @@ pub enum Annotation {
     ShellOverride(String),
     SourcePath(String),
     ExternalSources(bool),
-    ExtendedAnalysis(bool),
+    // DIVERGENCE: upstream stores its own `ExtendedAnalysisAnnotation` here
+    // (`EAANone | EAALocal | EAAFull`) because AST.hs cannot import
+    // Interface.hs; this crate has no such cycle, so it stores the mode.
+    ExtendedAnalysis(crate::interface::ExtendedAnalysisMode),
     // DIVERGENCE: the variants below are not in upstream.
     /// `severity=` (rc file or file-level directive)
     MinSeverity(crate::interface::Severity),
@@ -298,6 +302,9 @@ macro_rules! for_each_child {
                 $f(a);
             }
             Token::T_Backgrounded(a) => {
+                $f(a);
+            }
+            Token::T_KshCoprocess(a) => {
                 $f(a);
             }
             Token::T_Backticked(l) => {

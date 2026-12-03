@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkBlatantRecursion`, lines 4481-4509 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkBlatantRecursion`, lines 4474-4503 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
@@ -31,6 +31,7 @@ fn check_blatant_recursion(params: &Params<'_>, t: Id, c: &mut Comments) {
 fn check_list(params: &Params<'_>, name: &str, t: Id, c: &mut Comments) {
     match params.ast.get(t) {
         Token::T_Backgrounded(t) => check_list(params, name, *t, c),
+        Token::T_KshCoprocess(t) => check_list(params, name, *t, c),
         Token::T_AndIf(lhs, _) => check_list(params, name, *lhs, c),
         Token::T_OrIf(lhs, _) => check_list(params, name, *lhs, c),
         Token::T_Pipeline(_, cmds) => {

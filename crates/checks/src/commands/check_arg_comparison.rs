@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkArgComparison`, lines 1363-1392 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkArgComparison`, lines 1525-1554 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_core::ast::{Id, Token};

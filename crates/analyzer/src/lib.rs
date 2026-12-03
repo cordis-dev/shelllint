@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analyzer.hs and AnalyzerLib.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Analyzer.hs and AnalyzerLib.hs (5e068a5)
 // ASTLib lives in shelllint-core (the parser needs it too, as Parser.hs imports ASTLib); re-exported here.
 #![forbid(unsafe_code)]
 pub use shelllint_core::astlib;

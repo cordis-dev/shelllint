@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkWhileGetoptsCase`, lines 1068-1142 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkWhileGetoptsCase`, lines 1187-1261 (5e068a5)
 
 use std::collections::{BTreeMap, BTreeSet};
 

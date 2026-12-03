@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests for the port of ShellCheck src/ShellCheck/Parser.hs (e11f964) lines 918-1107
+// Tests for the port of ShellCheck src/ShellCheck/Parser.hs (5e068a5) lines 925-1152
 // (readCondition, annotations, comments).
 
 use shelllint_parser::engine::{P, PR};

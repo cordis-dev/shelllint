@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck shellcheck.hs `ioInterface` and `inputFile` (e11f964);
-// `decodeString` is shelllint_checker::decode_string.
+// Port of ShellCheck shellcheck.hs `ioInterface` and `inputFile` (5e068a5);
+// `decodeString` and `rcFileExists` are shelllint_checker::{decode_string, rc_file_exists}.
 //
 // EditorConfig lookup lives in shelllint_checker::editorconfig; this file
 // supplies its filesystem (`EditorConfigFs`) and merges the results.
@@ -14,11 +14,11 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use shelllint_checker::decode_string;
 use shelllint_checker::editorconfig::{EditorConfigFs, get_editor_config, merge_configs};
 use shelllint_checker::filepath::{
     PATH_SEPARATOR, combine, drop_drive, drop_file_name, is_path_separator, strip_verbatim,
 };
+use shelllint_checker::{decode_string, rc_file_exists};
 use shelllint_core::interface::{ErrorMessage, SystemInterface};
 
 use crate::options::Options;
@@ -50,6 +50,8 @@ pub struct IoInterface {
     stdin_name: Option<String>,
     cache: Mutex<HashMap<String, String>>,
     config_cache: Mutex<(String, Option<(String, String)>)>,
+    /// `rcReadFailed`: an rc file (or `--rcfile`) could not be read.
+    rc_read_failed: AtomicBool,
 }
 
 pub fn io_interface(options: &Options, files: &[String]) -> IoInterface {
@@ -77,6 +79,7 @@ pub fn io_interface(options: &Options, files: &[String]) -> IoInterface {
         stdin_name: options.stdin_filename.clone(),
         cache: Mutex::new(HashMap::new()),
         config_cache: Mutex::new((String::new(), None)),
+        rc_read_failed: AtomicBool::new(false),
     }
 }
 
@@ -545,7 +548,7 @@ pub fn quiet_rc_text(options: &Options, filename: &str) -> Option<(String, Strin
     let is_regular = |p: &String| std::fs::metadata(p).map(|m| m.is_file()).unwrap_or(false);
     paths
         .iter()
-        .find(|p| does_file_exist(p))
+        .find(|p| rc_file_exists(p))
         .filter(|p| is_regular(p))
         .and_then(|p| input_file(p).ok().map(|r| (p.clone(), r.0)))
 }
@@ -663,17 +666,29 @@ impl IoInterface {
         }
     }
 
-    fn read_config(file: &str) -> Option<(String, String)> {
-        if !does_file_exist(file) {
+    /// `readConfig fileExists onReadFailure file`.
+    fn read_config(file: &str, file_exists: fn(&str) -> bool, on_read_failure: impl Fn()) -> Option<(String, String)> {
+        if !file_exists(file) {
             return None;
         }
         match input_file(file) {
             Ok((contents, _)) => Some((file.to_string(), contents)),
             Err(e) => {
                 eprintln!("{}: {}", file, show_io_error(file, &e));
+                on_read_failure();
                 Some((file.to_string(), String::new()))
             }
         }
+    }
+
+    /// Whether an rc file (or the `--rcfile`) could not be read. The run then
+    /// exits with `RuntimeException`.
+    pub fn rc_read_failed(&self) -> bool {
+        self.rc_read_failed.load(Ordering::SeqCst)
+    }
+
+    fn on_rc_read_failure(&self) {
+        self.rc_read_failed.store(true, Ordering::SeqCst);
     }
 
     fn default_paths() -> Vec<String> {
@@ -719,9 +734,10 @@ impl IoInterface {
                 if cache.0 == "/" {
                     return cache.1.clone();
                 }
-                let result = Self::read_config(file);
+                let result = Self::read_config(file, does_file_exist, || self.on_rc_read_failure());
                 if result.is_none() {
                     eprintln!("Warning: unable to read --rcfile {}", file);
+                    self.on_rc_read_failure();
                 }
                 *cache = ("/".to_string(), result.clone());
                 result
@@ -732,7 +748,9 @@ impl IoInterface {
                 if dir == cache.0 {
                     return cache.1.clone();
                 }
-                let result = Self::config_paths(&dir).iter().find_map(|p| Self::read_config(p));
+                let result = Self::config_paths(&dir)
+                    .iter()
+                    .find_map(|p| Self::read_config(p, rc_file_exists, || self.on_rc_read_failure()));
                 *cache = (dir, result.clone());
                 result
             }
@@ -747,7 +765,7 @@ impl EditorConfigFs for IoInterface {
     }
 
     fn read_config(&self, file: &str) -> Option<(String, String)> {
-        Self::read_config(file)
+        Self::read_config(file, does_file_exist, || ())
     }
 
     /// `getXdgDirectory XdgConfig "editorconfig.ini"`
@@ -827,7 +845,8 @@ impl SystemInterface for IoInterface {
     fn get_config(&self, filename: &str) -> Option<(String, String)> {
         // DIVERGENCE: `color=` and `wiki-link-count=` are applied by the CLI
         // (see rcstrict.rs), so the parser must not see them.
-        let rc_result = self.get_rc_config(filename).map(|(p, c)| (p, crate::rcstrict::strip_extras(&c).0));
+        let rc_result =
+            self.get_rc_config(filename).map(|(p, c)| (p, shelllint_checker::rc_extras::strip_extras(&c).0));
         let ec_result = get_editor_config(self, filename);
         merge_configs(rc_result, ec_result)
     }
@@ -1084,7 +1103,7 @@ mod tests {
         assert_eq!(paths[1], native(&d, "q/shellcheckrc"));
         let root = d.ancestors().last().unwrap().to_string_lossy().into_owned();
         assert!(paths.contains(&combine(&root, ".shellcheckrc")), "{:?}", paths);
-        assert_eq!(IoInterface::read_config(&home_rc).unwrap().1, "enable=all");
+        assert_eq!(IoInterface::read_config(&home_rc, does_file_exist, || ()).unwrap().1, "enable=all");
     }
 
     #[cfg(unix)]

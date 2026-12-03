@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkTildeInPath`, lines 3131-3144 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkTildeInPath`, lines 3123-3132 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
@@ -15,14 +15,9 @@ pub(crate) static ENTRY: CheckEntry = CheckEntry {
     kind: CheckKind::Node(check_tilde_in_path),
 };
 
-fn check_tilde_in_path(p: &Params<'_>, t: Id, c: &mut Comments) {
-    let Token::T_SimpleCommand(vars, _) = p.ast.get(t) else { return };
-    for &v in vars {
-        check_var(p, v, c);
-    }
-}
-
-fn check_var(p: &Params<'_>, id: Id, c: &mut Comments) {
+// Match T_Assignment directly so PATH=… args of export/declare/typeset/local
+// are covered, not only prefix assignments on a simple command.
+fn check_tilde_in_path(p: &Params<'_>, id: Id, c: &mut Comments) {
     let Token::T_Assignment(AssignmentMode::Assign, name, indices, word) = p.ast.get(id) else {
         return;
     };

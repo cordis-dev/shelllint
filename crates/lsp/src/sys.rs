@@ -8,9 +8,10 @@
 use std::path::{Path, PathBuf};
 
 use lsp_types::Uri;
-use shelllint_checker::decode_string;
 use shelllint_checker::editorconfig::{EditorConfigFs, get_editor_config, merge_configs};
 use shelllint_checker::filepath::{combine, drop_file_name, is_path_separator, strip_verbatim};
+use shelllint_checker::rc_extras::strip_extras;
+use shelllint_checker::{decode_string, rc_file_exists};
 use shelllint_core::interface::SystemInterface;
 
 #[derive(Default)]
@@ -127,7 +128,16 @@ impl SystemInterface for LspSystem {
     }
 
     fn get_config(&self, filename: &str) -> Option<(String, String)> {
-        let rc = rc_candidates(filename).iter().find_map(|p| read_config(p));
+        // `color=` and `wiki-link-count=` are CLI formatter keys; blank them as
+        // the CLI does, so they are not reported as unknown rc keys (SC1107).
+        // As in the CLI, the search stops at the first rc file that exists, a
+        // dangling symlink or an unreadable file included (which then gives no
+        // config; unlike the CLI, nothing reports the read error).
+        let rc = rc_candidates(filename)
+            .into_iter()
+            .find(|p| rc_file_exists(p))
+            .and_then(|p| read_config(&p))
+            .map(|(p, c)| (p, strip_extras(&c).0));
         let ec = get_editor_config(self, filename);
         merge_configs(rc, ec)
     }
@@ -170,6 +180,20 @@ mod tests {
 
     fn path_of(uri: &str, windows: bool) -> Option<String> {
         file_uri_path(&uri.parse().unwrap(), windows)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_rc_symlink_stops_the_search() {
+        let root = std::env::temp_dir().join(format!("lsp-rc-dangling-{}", std::process::id()));
+        let sub = root.join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(root.join(".shellcheckrc"), "disable=SC2086\n").unwrap();
+        std::os::unix::fs::symlink(root.join("missing"), sub.join(".shellcheckrc")).unwrap();
+        let script = sub.join("x.sh").to_string_lossy().into_owned();
+        let config = LspSystem.get_config(&script);
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(!config.is_some_and(|(_, c)| c.contains("SC2086")));
     }
 
     #[test]

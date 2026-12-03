@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964), lines 464-712:
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5), lines 466-719:
 // readConditionContents, the contents of [ ] and [[ ]].
 //
 // The `where` clause of readConditionContents becomes the `cond_*` methods
@@ -413,8 +413,18 @@ impl<'a> P<'a> {
     }
 
     fn cond_read_not(&mut self, single: bool) -> PR<Id> {
+        self.not_followed_by2(|p| {
+            p.cond_read_escaped(|p| p.string("!"))?;
+            p.cond_spacing_or_lf(single)?;
+            p.choice(BINARY_TEST_OPS.iter().copied(), |p, s| p.try_(|p| p.string(s)))
+        })?;
+
         let start = self.start_span();
-        self.char_('!')?;
+        if single {
+            self.try_(|p| p.cond_read_regular_or_escaped(|p| p.string("!"))).map(drop)?;
+        } else {
+            self.char_('!')?;
+        }
         let id = self.end_span(start);
         self.cond_spacing_or_lf(single)?;
         let expr = self.cond_read_expr(single)?;

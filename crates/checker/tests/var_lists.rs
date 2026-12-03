@@ -2,7 +2,9 @@
 // Tests for `safe-vars` and `strict-env-vars` (an extension beyond upstream).
 
 use shelllint_checker::check_script;
-use shelllint_core::interface::{CheckSpec, Code, empty_check_spec, mock_rc_file, mocked_system_interface};
+use shelllint_core::interface::{
+    CheckSpec, Code, ExtendedAnalysisMode, empty_check_spec, mock_rc_file, mocked_system_interface,
+};
 
 fn codes(rc: Option<&str>, spec: CheckSpec) -> Vec<Code> {
     let sys = match rc {
@@ -45,9 +47,13 @@ fn safe_vars_rc() {
 
 #[test]
 fn safe_vars_without_extended_analysis() {
-    let off = CheckSpec { extended_analysis: Some(false), ..spec(UNQUOTED) };
+    let off = CheckSpec { extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisNone), ..spec(UNQUOTED) };
     assert_eq!(codes(None, off), vec![2086, 2086]);
-    let on = CheckSpec { extended_analysis: Some(false), safe_vars: vec!["FOO".into()], ..spec(UNQUOTED) };
+    let on = CheckSpec {
+        extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisNone),
+        safe_vars: vec!["FOO".into()],
+        ..spec(UNQUOTED)
+    };
     assert_eq!(codes(None, on), vec![2086]);
 }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Golden tests against the output of koalaman/shellcheck (e11f964) run with
+// Golden tests against the output of koalaman/shellcheck (5e068a5) run with
 // `--norc --color=never -f <fmt>` on tests/golden/in/{a,b,c}.sh.
 //
 // Inputs are rebuilt from the oracle's `json` output, which (unlike json1)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkOrNeq`, lines 1675-1712 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkOrNeq`, lines 1667-1704 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

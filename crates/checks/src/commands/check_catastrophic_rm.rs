@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkCatastrophicRm`, lines 1157-1206 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkCatastrophicRm`, lines 1294-1368 (5e068a5)
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -8,9 +8,7 @@ use shelllint_analyzer::analyzerlib::{Comments, Params};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};
 use shelllint_core::ast::{Ast, Id, Token};
 use shelllint_core::prelude::please_report;
-use shelllint_core::astlib::{
-    arguments, get_all_flags, get_literal_string_ext, only_literal_string,
-};
+use shelllint_core::astlib::{arguments, get_all_flags, get_literal_string_ext, is_glob_parts, only_literal_string};
 
 pub(crate) static ENTRY: CheckEntry = CheckEntry {
     module: "Checks/Commands.hs",
@@ -22,14 +20,10 @@ pub(crate) static ENTRY: CheckEntry = CheckEntry {
 };
 
 fn check_catastrophic_rm(p: &Params<'_>, t: Id, c: &mut Comments) {
-    let is_recursive = get_all_flags(p.ast, t)
-        .iter()
-        .any(|(_, f)| f == "r" || f == "R" || f == "recursive");
-    if is_recursive {
-        for arg in arguments(p.ast, t) {
-            for parts in brace_expand_parts(p.ast, arg) {
-                check_word(p.ast, arg, &parts, c);
-            }
+    let recursive = get_all_flags(p.ast, t).iter().any(|(_, f)| f == "r" || f == "R" || f == "recursive");
+    for arg in arguments(p.ast, t) {
+        for parts in brace_expand_parts(p.ast, arg) {
+            check_word(p.ast, recursive, arg, &parts, c);
         }
     }
 }
@@ -95,7 +89,12 @@ fn literal_of_parts(ast: &Ast, more: &dyn Fn(Id) -> Option<String>, parts: &[Id]
 
 /// `checkWord token`; `token` is a result of `braceExpand word`, which
 /// carries `word`'s id.
-fn check_word(ast: &Ast, word: Id, token: &[Id], c: &mut Comments) {
+fn check_word(ast: &Ast, recursive: bool, word: Id, token: &[Id], c: &mut Comments) {
+    // `isGlob token`. DIVERGENCE: a nested brace result is one flat part
+    // list here, so a `[...]` range split across it still counts as a glob.
+    if !(recursive || is_glob_parts(ast, token)) {
+        return;
+    }
     // getGlobOrLiteralString = getLiteralStringExt f
     //   where f (T_Glob _ str) = return str; f _ = Nothing
     let glob = |x: Id| match ast.get(x) {
@@ -108,14 +107,14 @@ fn check_word(ast: &Ast, word: Id, token: &[Id], c: &mut Comments) {
                 c.warn(word, 2114, "Warning: deletes a system directory.");
             }
         }
-        None => check_word2(ast, word, token, c),
+        None => check_word2(ast, recursive, word, token, c),
     }
 }
 
-fn check_word2(ast: &Ast, word: Id, token: &[Id], c: &mut Comments) {
+fn check_word2(ast: &Ast, recursive: bool, word: Id, token: &[Id], c: &mut Comments) {
     let Some(filename) = get_potential_path(ast, token) else { return };
     let path = fix_path(&filename);
-    if is_important_path(&path) {
+    if is_important_path(&path) && (recursive || is_glob_parts(ast, token)) {
         c.warn(
             word,
             2115,
@@ -126,11 +125,33 @@ fn check_word2(ast: &Ast, word: Id, token: &[Id], c: &mut Comments) {
 
 fn fix_path(filename: &str) -> String {
     let normalized = skip_repeating('/', &skip_repeating('*', filename));
-    if normalized == "/" {
-        normalized
-    } else {
-        strip_trailing('/', &normalized)
+    if normalized == "/" { normalized } else { canonicalize(&strip_trailing('/', &normalized)) }
+}
+
+// Lexically resolve "." and ".." components so that e.g. "/./etc",
+// "/etc/../etc" and "/*/../etc" are recognized. A ".." pops the nearest
+// previous segment, glob or concrete: "/*" expands to top-level entries
+// "/name", so "/name/../etc" is exactly "/etc". Only a leading ".." of a
+// relative path survives, since there is nothing above it to pop.
+fn canonicalize(path: &str) -> String {
+    // `resolve [] $ splitPath path`; `done` is in order here, not reversed.
+    let mut done: Vec<&str> = Vec::new();
+    for seg in path.split('/') {
+        if seg == "." {
+            continue;
+        } else if seg == ".." {
+            match done.last() {
+                Some(&top) if top != ".." && !top.is_empty() => {
+                    done.pop();
+                }
+                Some(&"") => {}
+                _ => done.push(seg),
+            }
+        } else {
+            done.push(seg);
+        }
     }
+    if done == [""] && path.starts_with('/') { "/".to_string() } else { done.join("/") }
 }
 
 fn get_potential_path(ast: &Ast, token: &[Id]) -> Option<String> {

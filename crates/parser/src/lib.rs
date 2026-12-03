@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5)
 //
 // The parser is split by Parser.hs line ranges: `engine` (the Parsec
-// semantics Parser.hs runs on), `state` (lines 156-463), and one `area_*`
+// semantics Parser.hs runs on), `state` (lines 156-465), and one `area_*`
 // module per range of readers.
 #![forbid(unsafe_code)]
 

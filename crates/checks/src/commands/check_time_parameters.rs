@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkTimeParameters`, lines 987-996 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkTimeParameters`, lines 1106-1115 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, when_shell};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};

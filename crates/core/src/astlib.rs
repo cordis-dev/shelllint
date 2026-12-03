@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/ASTLib.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/ASTLib.hs (5e068a5)
 //
 // Every function takes the `&Ast` arena first and refers to tokens by `Id`.
 // Not ported: the TemplateHaskell `runTests = $quickCheckAll` footer (the
@@ -60,9 +60,14 @@ pub fn is_glob(ast: &Ast, t: Id) -> bool {
     match ast.get(t) {
         Token::T_Extglob(..) => true,
         Token::T_Glob(..) => true,
-        Token::T_NormalWord(l) => l.iter().any(|&p| is_glob(ast, p)) || has_split_range(ast, l),
+        Token::T_NormalWord(l) => is_glob_parts(ast, l),
         _ => false,
     }
+}
+
+/// `isGlob (T_NormalWord _ l)`, for a word given as its parts.
+pub fn is_glob_parts(ast: &Ast, l: &[Id]) -> bool {
+    l.iter().any(|&p| is_glob(ast, p)) || has_split_range(ast, l)
 }
 
 // foo[x${var}y] gets parsed as foo,[,x,$var,y],
@@ -1328,7 +1333,7 @@ pub fn get_enable_directives(ast: &Ast, root: Id) -> Vec<String> {
     }
 }
 
-pub fn get_extended_analysis_directive(ast: &Ast, root: Id) -> Option<bool> {
+pub fn get_extended_analysis_directive(ast: &Ast, root: Id) -> Option<crate::interface::ExtendedAnalysisMode> {
     match ast.get(root) {
         Token::T_Annotation(list, _) => list.iter().find_map(|a| match a {
             Annotation::ExtendedAnalysis(s) => Some(*s),

@@ -27,7 +27,7 @@ fn values_for(d: &OptDescr) -> Values {
         "format" => Values::Words(FORMAT_NAMES.to_vec()),
         "severity" => Values::Words(vec!["error", "warning", "info", "style"]),
         "color" => Values::Words(vec!["auto", "always", "never"]),
-        "extended-analysis" => Values::Words(vec!["true", "false"]),
+        "extended-analysis" => Values::Words(vec!["full", "local", "none", "true", "false"]),
         "template" => Values::Words(vec!["jinja"]),
         "bash-version" => {
             Values::Words(vec!["3.0", "3.1", "3.2", "4.0", "4.1", "4.2", "4.3", "4.4", "5.0", "5.1", "5.2", "5.3"])

@@ -147,6 +147,9 @@ struct Scope {
     last_line: i64,
     start: Pos,
     end: Pos,
+    /// Covers the whole script, so it also suppresses notes placed in other
+    /// files, such as the rc file's SC1107.
+    whole_script: bool,
 }
 
 /// The SC9006 reports for the `disable=` elements that suppressed nothing.
@@ -191,6 +194,7 @@ pub fn unused_disable_reports(
             last_line: a_end.line,
             start: pos_of(&c_start),
             end: pos_of(&c_end),
+            whole_script: matches!(parsed.ast.get(*child), Token::T_Script(..)),
         });
     }
 
@@ -216,11 +220,12 @@ pub fn unused_disable_reports(
         for element in &directive.elements {
             let used = suppressed.iter().any(|pc| {
                 let code = pc.comment.code;
-                pc.start_pos.file == spec.filename
-                    && code >= element.from
-                    && code < element.to
-                    && scope.start <= pos_of(&pc.start_pos)
-                    && pos_of(&pc.start_pos) <= scope.end
+                let in_scope = if pc.start_pos.file == spec.filename {
+                    scope.start <= pos_of(&pc.start_pos) && pos_of(&pc.start_pos) <= scope.end
+                } else {
+                    scope.whole_script
+                };
+                in_scope && code >= element.from && code < element.to
             });
             let unjudgeable = disabled_optional_codes.iter().any(|&c| c >= element.from && c < element.to);
             if used || unjudgeable {

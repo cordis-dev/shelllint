@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the check-registration machinery of ShellCheck (e11f964):
+// Port of the check-registration machinery of ShellCheck (5e068a5):
 // src/ShellCheck/Analytics.hs (`checker`, `mkChecker`, `nodeChecksToTreeCheck`,
 // `optionalChecks`), src/ShellCheck/Checks/Commands.hs (`CommandName`,
 // `CommandCheck`, `buildCommandMap`, `checkCommand`, `getChecker`, `checker`,

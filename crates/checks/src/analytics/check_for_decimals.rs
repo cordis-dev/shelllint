@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkForDecimals`, lines 1543-1549 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkForDecimals`, lines 1535-1541 (5e068a5)
 //
 // Not to be confused with Checks/ShellSupport.hs `checkForDecimals`, which
 // is the one ShellCheck runs: this one is in no registration list (dead code

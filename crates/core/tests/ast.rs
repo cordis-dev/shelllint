@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests for the port of ShellCheck src/ShellCheck/AST.hs (e11f964)
+// Tests for the port of ShellCheck src/ShellCheck/AST.hs (5e068a5)
 #![allow(non_camel_case_types)]
 
 use shelllint_core::ast::{Ast, CaseType, Id, Pos, Token};

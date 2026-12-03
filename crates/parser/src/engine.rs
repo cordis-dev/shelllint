@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Parser.hs (e11f964): the Parsec 3.1.16 engine it runs on
+// Port of ShellCheck src/ShellCheck/Parser.hs (5e068a5): the Parsec 3.1.16 engine it runs on
 //
 // DIVERGENCE: Parser.hs is a `ParsecT String UserState (ReaderT Environment
 // (StateT SystemState m))`. Parsec is not available in Rust, so this module

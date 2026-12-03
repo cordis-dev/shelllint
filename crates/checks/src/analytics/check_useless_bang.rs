@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUselessBang`, lines 4326-4363 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUselessBang`, lines 4319-4356 (5e068a5)
 
-use shelllint_analyzer::analyzerlib::{Comments, Params};
+use shelllint_analyzer::analyzerlib::{Comments, Params, is_condition};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};
 use shelllint_core::ast::{Id, Token};
 use shelllint_core::astlib::get_path;
 
-use crate::support::{fix_with, is_condition, replace_end, replace_start};
+use crate::support::{fix_with, replace_end, replace_start};
 
 pub(crate) static ENTRY: CheckEntry = CheckEntry {
     module: "Analytics.hs",
@@ -32,10 +32,7 @@ fn check(params: &Params<'_>, t: Id, c: &mut Comments) {
                 t,
                 2251,
                 "This ! is not on a condition and skips errexit. Use `&& exit 1` instead, or make sure $? is checked.",
-                fix_with(vec![
-                    replace_start(t, params, 1, ""),
-                    replace_end(cmd, params, 0, " && exit 1"),
-                ]),
+                fix_with(vec![replace_start(t, params, 1, ""), replace_end(cmd, params, 0, " && exit 1")]),
             );
         }
         Token::T_Annotation(_, inner) => check(params, inner, c),
@@ -48,7 +45,11 @@ fn get_non_returning_commands(params: &Params<'_>, t: Id) -> Vec<Id> {
     match params.ast.get(t) {
         Token::T_Script(_, list) => drop_last(list),
         Token::T_BraceGroup(list) => {
-            if is_function_body(params, t) { drop_last(list) } else { list.clone() }
+            if is_function_body(params, t) {
+                drop_last(list)
+            } else {
+                list.clone()
+            }
         }
         Token::T_Subshell(list) => drop_last(list),
         Token::T_WhileExpression(conds, cmds) | Token::T_UntilExpression(conds, cmds) => {

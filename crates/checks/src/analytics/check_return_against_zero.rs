@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkReturnAgainstZero`, lines 3533-3599 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkReturnAgainstZero`, lines 3521-3587 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_closest_command};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkLetUsage`, lines 1209-1214 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkLetUsage`, lines 1371-1376 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, when_shell};
 use shelllint_analyzer::api::{CheckEntry, CheckKind, CommandName};

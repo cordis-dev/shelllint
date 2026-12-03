@@ -1,9 +1,9 @@
 {
  "totals": {
-  "agree": 1574,
+  "agree": 1733,
   "disagree": 2,
-  "unknown_codes": 214,
-  "parse": 315
+  "unknown_codes": 177,
+  "parse": 338
  },
  "per_check": {
   "Analytics.hs:checkEchoWc": {
@@ -117,7 +117,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkConcatenatedDollarAt": {
-   "agree": 5,
+   "agree": 8,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -141,7 +141,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkSingleQuotedVariables": {
-   "agree": 40,
+   "agree": 41,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -261,7 +261,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkValidCondOps": {
-   "agree": 5,
+   "agree": 7,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -339,9 +339,9 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:subshellAssignmentCheck": {
-   "agree": 0,
+   "agree": 39,
    "disagree": 0,
-   "unknown_codes": 39,
+   "unknown_codes": 0,
    "disagreeing_tests": []
   },
   "Analytics.hs:checkSpacefulnessCfg": {
@@ -383,7 +383,7 @@
   "Analytics.hs:checkUnassignedReferences": {
    "agree": 0,
    "disagree": 0,
-   "unknown_codes": 57,
+   "unknown_codes": 59,
    "disagreeing_tests": []
   },
   "Analytics.hs:(checkUnassignedReferences' True)": {
@@ -434,12 +434,6 @@
    "unknown_codes": 0,
    "disagreeing_tests": []
   },
-  "Analytics.hs:checkStderrPipe": {
-   "agree": 2,
-   "disagree": 0,
-   "unknown_codes": 0,
-   "disagreeing_tests": []
-  },
   "Analytics.hs:checkUnpassedInFunctions": {
    "agree": 18,
    "disagree": 0,
@@ -453,7 +447,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkTildeInPath": {
-   "agree": 3,
+   "agree": 8,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -585,7 +579,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkUseBeforeDefinition": {
-   "agree": 11,
+   "agree": 13,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -723,7 +717,7 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkSetESuppressed": {
-   "agree": 19,
+   "agree": 28,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -741,13 +735,13 @@
    "disagreeing_tests": []
   },
   "Analytics.hs:checkCommandIsUnreachable": {
-   "agree": 5,
+   "agree": 12,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
   },
   "Analytics.hs:checkOverwrittenExitCode": {
-   "agree": 8,
+   "agree": 18,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -807,7 +801,7 @@
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkGrepSendsPipefail": {
-   "agree": 17,
+   "agree": 18,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -825,19 +819,19 @@
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkTrapQuotes": {
-   "agree": 4,
+   "agree": 21,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkReturn": {
-   "agree": 7,
+   "agree": 27,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkExit": {
-   "agree": 7,
+   "agree": 27,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -939,7 +933,7 @@
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkFindWithoutPath": {
-   "agree": 8,
+   "agree": 15,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []
@@ -993,7 +987,7 @@
    "disagreeing_tests": []
   },
   "Checks/Commands.hs:checkCatastrophicRm": {
-   "agree": 14,
+   "agree": 32,
    "disagree": 0,
    "unknown_codes": 0,
    "disagreeing_tests": []

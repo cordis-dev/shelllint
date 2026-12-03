@@ -40,6 +40,9 @@ pub fn lsp_severity(s: Severity) -> DiagnosticSeverity {
     }
 }
 
+/// "Failed to process" for an rc file.
+const RC_FAILED_CODE: shelllint_core::interface::Code = 1134;
+
 /// Run the full pipeline on `text`. `filename` picks the shell from its
 /// extension and the rc files from its directory; with `ignore_rc` no rc or
 /// editorconfig is read. A panic in the checker (a bug on some input) gives no
@@ -60,7 +63,26 @@ pub fn run_check(text: &str, filename: &str, ignore_rc: bool, s: &Settings) -> V
         return vec![];
     };
     let lines = split_lines(text);
-    result.comments.iter().map(|pc| to_finding(pc, &lines)).collect()
+    // Notes about the rc file (such as SC1107 for an unknown key) have its
+    // positions, not the document's, so they are left out. SC1134 (the rc file
+    // could not be parsed and is ignored) is kept, at the start of the document.
+    // An rc file that cannot be opened at all gives no config and no note
+    // (see `LspSystem::get_config`).
+    result
+        .comments
+        .iter()
+        .filter_map(|pc| {
+            if pc.start_pos.file == filename {
+                Some(to_finding(pc, &lines))
+            } else if pc.comment.code == RC_FAILED_CODE {
+                let start = shelllint_core::interface::Position { file: filename.to_string(), line: 1, column: 1 };
+                let at_top = PositionedComment { start_pos: start.clone(), end_pos: start, fix: None, ..pc.clone() };
+                Some(to_finding(&at_top, &lines))
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 fn to_finding(pc: &PositionedComment, lines: &[&str]) -> Finding {
@@ -170,6 +192,7 @@ impl Collector<'_> {
             T_Script(_, l) | T_BraceGroup(l) | T_Subshell(l) => self.list(&l),
             T_Annotation(_, c)
             | T_Backgrounded(c)
+            | T_KshCoprocess(c)
             | T_Banged(c)
             | T_Redirecting(_, c)
             | T_CoProc(_, c)

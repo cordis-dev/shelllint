@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkSudoRedirect`, lines 1277-1299 (e11f964)
+// Port of ShellCheck src/ShellCheck/Checks/Commands.hs `checkSudoRedirect`, lines 1439-1461 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, get_closest_command_m};
 use shelllint_core::ast::{Id, Token};

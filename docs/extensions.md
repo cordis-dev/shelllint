@@ -127,7 +127,8 @@ The limits:
 
 ## Choosing the shell
 
-**`--fallback-shell=SHELL`** assumes SHELL for scripts that name no shell.
+**`--fallback-shell=SHELL`** assumes SHELL for scripts that name no shell. SHELL is
+one of the names `--shell` accepts: sh, bash, dash, ksh, busybox or zsh.
 **`--infer-shell-from-name`** guesses the shell from names like `.bashrc`.
 **`--skip-unsupported-shebang`** treats files with no usable shell as clean.
 
@@ -161,6 +162,13 @@ New `.shellcheckrc` keys:
 | `color=auto` | Same as `--color`, taken from the rc file for the first input file. |
 | `wiki-link-count=N` | Same as `--wiki-link-count`, taken from the rc file for the first input file. |
 
+As in ShellCheck v0.12.0, problems in the rc file are reported against it, and
+the exit code is 1: SC1107 for an unknown key, SC1103 for an unknown `shell=`,
+and for these keys an error for a bad value, usually SC1146 or SC1147 (a
+`color=` or `wiki-link-count=` with a bad value is an unknown key). The real ShellCheck
+reports all of these keys as unknown (SC1107), so an rc file shared with it
+gets warnings there.
+
 **`--modern-dialects`** (rc or directive: `modern-dialects=true`) accepts newer
 shell features: `read -d` in sh (POSIX.1-2024), `read -t`, `read -d` and `echo -e`
 when the shebang names ash or busybox, and bash 5.1 `assoc=(key value key value)`
@@ -172,7 +180,9 @@ reports each `disable=` code that suppressed nothing as SC9006 (info) on the
 directive's line. Codes of optional checks that aren't enabled are never reported.
 
 **`--strict-rc`** turns an unknown rc key, an invalid `shell=`, `color=` or
-`wiki-link-count=` value, or an unreadable `--rcfile` into an error with exit 2.
+`wiki-link-count=` value, or an unreadable `--rcfile` into an error with exit 2,
+reported before any file is checked. (Without it, an unreadable rc file also
+gives exit 2, as in ShellCheck v0.12.0, but only after the files are checked.)
 
 **`--source-from-path`** looks up a bare filename in `source foo.sh` on `$PATH`
 when the usual search doesn't find it.
@@ -272,10 +282,10 @@ then the rc file. A directive covers the whole file.
   default). It's ignored for sh, dash, ksh and busybox, where the SC3xxx checks
   already cover portability.
 - A bad `--bash-version` value exits with status 3. A bad rc value is an error under
-  `--strict-rc` and ignored otherwise. A bad directive value gives SC1146.
-- If teammates run the real ShellCheck on the same files, prefer the rc key. ShellCheck
-  ignores an unknown rc key, but it reports the `# shellcheck bash-version=` directive
-  as SC1107 (unknown directive) and exits 1.
+  `--strict-rc` and gives SC1146 otherwise. A bad directive value gives SC1146.
+- If teammates run the real ShellCheck on the same files: it reports both the
+  `bash-version=` rc key and the `# shellcheck bash-version=` directive as SC1107
+  (unknown) and exits 1. ShellCheck before v0.12.0 ignored the rc key.
 - A version test in the script protects the code it guards, so the features it
   proves are not reported there. Inside `if ((BASH_VERSINFO[0] >= 4)); then ... fi`
   the target is 4.0, and `declare -A` is silent at `--bash-version=3.2`. Only the
@@ -388,7 +398,7 @@ true in zsh:
 | Only when `globsubst` is on, or on `${~x}` | SC2086 (globbing), SC2053, SC2295, SC2254 |
 | Only when `ksharrays` is on | SC2128, SC2178, SC1087 |
 | Only when `bsdecho` is on | SC2028 |
-| zsh-aware | SC2154 and SC2034 know zsh's special parameters and hook arrays. SC2016 accepts single-quoted prompts under `promptsubst`. SC2329, SC2119 and SC2120 count `add-zsh-hook`, `zle -N`, `compdef`, `*_functions+=` and `TRAP*` as uses. SC2004 knows `$+name`. SC2162 knows zsh `read` flags |
+| zsh-aware | SC2154 and SC2034 know zsh's special parameters and hook arrays. SC2016 accepts single-quoted prompts under `promptsubst`. SC2329, SC2119 and SC2120 count `add-zsh-hook`, `zle -N`, `compdef`, `*_functions+=` and `TRAP*` as uses. SC2004 knows `$+name`. SC2162 knows zsh `read` flags. `return` and `exit` follow the ksh rules: `return` keeps any integer, `exit` wraps it (SC2340), and a non-number is SC2152 or SC2242 |
 | Off, as they have no zsh-true form | SC2296, SC2298, SC2299, SC2300, SC2301, SC2082, SC2190, SC2051, SC2277, SC2270, SC2168, SC2180, SC2338, SC2076, SC2079 |
 
 SC2086 still fires inside `[ ]` and `test` by default. zsh drops an empty unquoted

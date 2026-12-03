@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck shellcheck.hs (e11f964): `Flag`, `options`, `usageInfo`
+// Port of ShellCheck shellcheck.hs (5e068a5): `Flag`, `options`, `usageInfo`
 // and System.Console.GetOpt's `getOpt Permute`.
 
 use shelllint_core::interface::{
@@ -163,7 +163,13 @@ pub fn options() -> Vec<OptDescr> {
         o("C", &["color"], Opt("color", "always"), "WHEN", "Use color (auto, always, never)"),
         o("i", &["include"], Req("include"), "CODE1,CODE2..", "Consider only given types of warnings"),
         o("e", &["exclude"], Req("exclude"), "CODE1,CODE2..", "Exclude types of warnings"),
-        o("", &["extended-analysis"], Req("extended-analysis"), "bool", "Perform dataflow analysis (default true)"),
+        o(
+            "",
+            &["extended-analysis"],
+            Req("extended-analysis"),
+            "mode",
+            "Perform dataflow analysis: true|local|false (default true; local treats sourced files as boundaries)",
+        ),
         o("f", &["format"], Req("format"), "FORMAT", FORMAT_DESC),
         o("", &["list-optional"], No("list-optional"), "", "List checks disabled by default"),
         o("", &["norc"], No("norc"), "", "Don't look for .shellcheckrc and .editorconfig files"),

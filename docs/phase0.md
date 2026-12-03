@@ -4,13 +4,14 @@ Status as of 2026-11-06.
 
 ## Reference and oracle
 
-- `reference/shellcheck` is a git submodule pinned to upstream commit `e11f964`
-  (2026-11-05, `v0.11.0-171-ge11f964`).
-- The oracle is the Docker image `koalaman/shellcheck:latest`, which reports the
-  exact same version, so the source we port and the binary we compare against match.
+- `reference/shellcheck` is a git submodule pinned to upstream commit `5e068a5`
+  (2026-12-02, `v0.12.0`). Phase 0 was done at `e11f964` (`v0.11.0-171-ge11f964`);
+  the counts below are from then.
+- The oracle is the container image `koalaman/shellcheck:v0.12.0`, the release of
+  the pinned commit, so the source we port and the binary we compare against match.
 
 ```bash
-printf 'echo $foo\n' | docker run --rm -i koalaman/shellcheck:latest -s bash -f json1 -
+printf 'echo $foo\n' | podman run --rm -i docker.io/koalaman/shellcheck:v0.12.0 -s bash -f json1 -
 ```
 
 ## Test corpus (`corpus/`)
@@ -60,4 +61,11 @@ registration API, the CLI, output formats, directives and `.shellcheckrc`.
 python3 -I tools/extract_corpus.py reference/shellcheck/src/ShellCheck corpus
 python3 -I tools/validate_corpus.py corpus
 python3 -I tools/build_manifest.py reference/shellcheck/src/ShellCheck corpus corpus/tasks.json
+python3 -I tools/oracle_full.py corpus /path/to/linux/shellcheck   # bash, ulimit and timeout
 ```
+
+On Windows, add `-X utf8` (the Haskell sources are UTF-8). `oracle_full.py`
+needs a Linux shellcheck binary; one way is to copy `/bin/shellcheck` out of
+the image and run the script in an Alpine container with python3 and bash.
+Then refresh `corpus/parity-baseline.json` and `corpus/parity-full-baseline.json`
+with `parity --update-baseline` (and `--full`) once every mismatch is explained.

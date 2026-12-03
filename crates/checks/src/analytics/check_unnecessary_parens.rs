@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnnecessaryParens`, lines 5344-5366 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnnecessaryParens`, lines 5402-5424 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, find_first, parents};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

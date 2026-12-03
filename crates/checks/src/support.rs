@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of the shared check helpers of ShellCheck (e11f964):
+// Port of the shared check helpers of ShellCheck (5e068a5):
 // src/ShellCheck/Analytics.hs (`runNodeAnalysis`,
-// `nodeChecksToTreeCheck`, `checkCommand`, `hasFloatingPoint`, `isCondition`,
+// `nodeChecksToTreeCheck`, `checkCommand`, `hasFloatingPoint`,
 // `replaceStart`, `replaceEnd`, `replaceToken`, `surroundWith`, `fixWith`,
 // `analyse`, `functions`, `doVariableFlowAnalysis`,
 // `quotesMayConflictWithSC2281`, `addDoubleQuotesAround`,
@@ -20,7 +20,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use shelllint_analyzer::analyzerlib::{
-    Comments, DataType, Params, StackData, is_command, is_counting_reference, is_param_to, is_quote_free,
+    Comments, DataType, Params, StackData, is_command, is_condition, is_counting_reference, is_param_to, is_quote_free,
     is_quoted_alternative_reference, used_as_command_name,
 };
 use shelllint_analyzer::cfg_analysis::{CFVariableProp, SpaceStatus, VariableState, get_incoming_state};
@@ -60,28 +60,6 @@ pub fn check_command(ast: &Ast, str: &str, f: impl FnOnce(Id, &[Id]), t: Id) {
 /// `hasFloatingPoint params = shellType params == Ksh`
 pub fn has_floating_point(params: &Params<'_>) -> bool {
     params.shell_type == Shell::Ksh
-}
-
-/// Checks whether the current parent path is part of a condition.
-/// `path` is a `getPath` result: the token first, then its parents.
-pub fn is_condition(ast: &Ast, path: &[Id]) -> bool {
-    // foldr go (const False) xs x: walk (child, parent) pairs upwards.
-    path.windows(2).any(|w| {
-        let (child, parent) = (w[0], w[1]);
-        // count anything in a @test as conditional
-        matches!(ast.get(child), Token::T_BatsTest(..)) || get_condition_children(ast, parent).contains(&child)
-    })
-}
-
-fn get_condition_children(ast: &Ast, t: Id) -> Vec<Id> {
-    match ast.get(t) {
-        Token::T_AndIf(left, _right) => vec![*left],
-        Token::T_OrIf(left, _right) => vec![*left],
-        Token::T_IfExpression(conditions, _elses) => conditions.iter().filter_map(|(c, _)| c.last().copied()).collect(),
-        Token::T_WhileExpression(c, _l) => c.last().copied().into_iter().collect(),
-        Token::T_UntilExpression(c, _l) => c.last().copied().into_iter().collect(),
-        _ => vec![],
-    }
 }
 
 // DIVERGENCE: the arena stores `Pos` without a file name, so replacement
@@ -340,58 +318,46 @@ pub fn check_grep_sends_pipefail_impl(params: &Params<'_>, cmd: Id, c: &mut Comm
     // but GNU grep does. This is consistent with the linter practice of warning
     // about potential problems, while also allowing users to disable specific
     // linter checks locally.
-    const EARLY_EXIT_FLAGS: &[&str] = &["q", "quiet", "--silent", "m", "max-count", "L"];
+    const QUIET_FLAGS: &[&str] = &["q", "quiet", "--silent"];
+    const EARLY_EXIT_FLAGS: &[&str] = &["m", "max-count", "L"];
     const LONG_OPTIONS_CONSUMING_PARAMETER: &[&str] =
         &["regexp", "file", "max-count", "after-context", "before-context", "context", "directories", "devices"];
-    let is_early_exit_flag = |name: &str| EARLY_EXIT_FLAGS.contains(&name);
     let parse_grep_opts = |args: &[Id]| {
         let longopts: Vec<(String, bool)> =
             LONG_OPTIONS_CONSUMING_PARAMETER.iter().map(|name| (name.to_string(), true)).collect();
         get_opts(params.ast, (true, true), "cilLnoqsvwxhHrRbaEFGPe:f:m:A:B:C:d:D:", &longopts, args)
     };
-    let warn_msg = [
-        "In pipefail mode, flags like -q, -m, or -L can cause grep to exit early, aborting the pipeline with SIGPIPE.",
-        "Use a non-pipe input like '< <(cmd)' or '<<<' instead.",
-    ]
-    .join(" ");
+    let warn_msg = "In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.";
 
     let pipefail = params.has_pipefail;
+    let errexit = params.has_errexit;
     let ast_path = get_path(params.ast, cmd);
     let fires = (|| {
         if !pipefail {
             return None;
         }
         let opts: Vec<String> = parse_grep_opts(&arguments(params.ast, cmd))?.into_iter().map(|o| o.0).collect();
-        if !opts.iter().any(|o| is_early_exit_flag(o)) {
+        let is_quiet = opts.iter().any(|o| QUIET_FLAGS.contains(&o.as_str()));
+        let is_early_exit = is_quiet || opts.iter().any(|o| EARLY_EXIT_FLAGS.contains(&o.as_str()));
+        if !is_early_exit {
             return None;
         }
         let [_simple_cmd, grep_redirecting_cmd, parent_nodes @ ..] = &ast_path[..] else { return None };
         let Token::T_Pipeline(_, cmds) = params.ast.get(*parent_nodes.first()?) else { return None };
         let [_first, redirecting_cmds @ ..] = &cmds[..] else { return None };
-        redirecting_cmds.contains(grep_redirecting_cmd).then_some(())
+        if !redirecting_cmds.contains(grep_redirecting_cmd) {
+            return None;
+        }
+        (is_quiet || errexit || is_condition(params.ast, &ast_path[1..])).then_some(())
     })();
     if fires.is_some() {
         c.warn(cmd, 2337, warn_msg);
     }
 }
 
-/// `returnOrExit multi invalid`, applied to a `return`/`exit` command `t`:
-/// `multi` gets the second of several arguments' first, `invalid` a single
-/// argument that is not a status 0-255.
-pub fn return_or_exit(
-    multi: impl FnOnce(Id, &mut Comments),
-    invalid: impl FnOnce(Id, &mut Comments),
-    ast: &Ast,
-    t: Id,
-    c: &mut Comments,
-) {
-    let is_invalid = |s: &str| {
-        // Haskell `isDigit` is ASCII 0-9; `length s > 5` bounds the `read`.
-        s.is_empty()
-            || s.chars().any(|ch| !ch.is_ascii_digit())
-            || s.chars().count() > 5
-            || s.parse::<u32>().is_ok_and(|value| value > 255)
-    };
+/// `returnOrExit isExit cmd`, applied to a `return`/`exit` command `t`.
+pub fn return_or_exit(is_exit: bool, params: &Params<'_>, t: Id, c: &mut Comments) {
+    let ast = params.ast;
     let lit = |x: Id| -> Option<String> {
         Some(
             match ast.get(x) {
@@ -405,14 +371,68 @@ pub fn return_or_exit(
         )
     };
     let literal = |token: Id| get_literal_string_ext(ast, &lit, token).expect("lit always succeeds");
+    // Return whether token (isNegative, isOutOfRange (0-256), isNaN)
+    let properties = |t: Id| -> (bool, bool, bool) {
+        let s = literal(t);
+        // Haskell `isDigit` is ASCII 0-9.
+        let all_digits = |s: &str| s.chars().all(|ch| ch.is_ascii_digit());
+        match s.strip_prefix('-') {
+            Some(rest) if all_digits(rest) => (true, true, false),
+            // DIVERGENCE: `read ""` crashes upstream (`exit ""`); an empty
+            // value is treated as not a number instead.
+            _ if s.is_empty() => (false, false, true),
+            // `(read s :: Integer) >= 256`, without overflow.
+            _ if all_digits(&s) => {
+                let digits = s.trim_start_matches('0');
+                (false, digits.len() > 3 || digits.parse::<u32>().is_ok_and(|v| v >= 256), false)
+            }
+            _ => (false, false, true),
+        }
+    };
     match &arguments(ast, t)[..] {
-        [first, _second, ..] => multi(*first, c),
-        [value] => {
-            if is_invalid(&literal(*value)) {
-                invalid(*value, c);
+        [first, _second, ..] => {
+            if is_exit {
+                c.err(*first, 2241, "The exit status can only be one integer 0-255. Use stdout for other data.");
+            } else {
+                c.err(*first, 2151, "Only one integer 0-255 can be returned. Use stdout for other data.");
             }
         }
-        _ => {}
+        [] => {}
+        [arg] => {
+            let shell = params.shell_type;
+            let id = *arg;
+            let return_range = match shell {
+                Shell::Sh => "0-255",
+                Shell::Bash => "0-255",
+                Shell::BusyboxSh => "0-255",
+                Shell::Ksh => "an integer",
+                Shell::Dash => "an integer", // a positive one, at that
+                // DIVERGENCE: zsh, an extension, keeps any integer like ksh.
+                Shell::Zsh => "an integer",
+            };
+
+            let (is_negative, is_out_of_range, is_nan) = properties(*arg);
+            // These cases have strong overlap, so order matters.
+            if is_nan {
+                if is_exit {
+                    c.err(id, 2242, "Can only exit with status 0-255. Other data should be written to stdout/stderr.");
+                } else {
+                    c.err(id, 2152, format!("Can only return {return_range}. Other data should be written to stdout."));
+                }
+            } else if shell == Shell::Sh && (is_negative || is_out_of_range) {
+                c.err(id, 3426, "Return/exit values outside 0-255 are undefined in POSIX sh.");
+            } else if shell == Shell::Dash && is_negative {
+                c.err(id, 2339, "Dash does not wrap negative return/exit values. Use a positive integer.");
+            } else if shell == Shell::BusyboxSh && is_negative {
+                c.err(id, 2339, "Busybox does not wrap negative return/exit values. Use a positive integer.");
+            } else if is_exit && is_out_of_range {
+                c.warn(id, 2340, "Exit codes wrap to the range of 0-255. Prefer a canonical exit code.");
+            } else if shell == Shell::Bash && is_out_of_range {
+                c.warn(id, 2341, "Bash wraps return codes to the range 0-255. Prefer a canonical return code.");
+            } else if shell == Shell::BusyboxSh && is_out_of_range {
+                c.warn(id, 2341, "Busybox wraps return codes to the range 0-255. Prefer a canonical return code.");
+            }
+        }
     }
 }
 

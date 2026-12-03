@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCpLegacyR`, lines 3372-3380 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkCpLegacyR`, lines 3360-3368 (5e068a5)
 
 use crate::support::{fix_with, replace_token};
 use shelllint_core::interface::new_fix;

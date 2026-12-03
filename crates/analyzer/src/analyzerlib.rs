@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/AnalyzerLib.hs (e11f964)
+// Port of ShellCheck src/ShellCheck/AnalyzerLib.hs (5e068a5)
 //
 // DIVERGENCE: the `RWS Parameters [TokenComment] Cache` monad (`AnalyzerM`)
 // is replaced by explicit arguments: an `Analysis` is a function taking
@@ -25,8 +25,8 @@ use regex::Regex;
 use shelllint_core::ast::{Annotation, AssignmentMode, Ast, ConditionType, Id, Token};
 use shelllint_core::data::{FLAGS_FOR_READ, shell_for_executable};
 use shelllint_core::interface::{
-    AnalysisSpec, Code, Comment, Fix, ParseSpec, Severity, Shell, TokenComment, mocked_system_interface,
-    new_analysis_spec, new_parse_spec,
+    AnalysisSpec, Code, Comment, ExtendedAnalysisMode, Fix, ParseSpec, Severity, Shell, TokenComment,
+    mocked_system_interface, new_analysis_spec, new_parse_spec,
 };
 use shelllint_core::regex::{match_all_submatches, matches, mk_regex};
 use shelllint_parser::{ParseResult, parse_script};
@@ -490,8 +490,10 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
         ast.children(root).all(|c| ast.parent(c) == Some(root)),
         "make_parameters: call Ast::compute_parents(root) first"
     );
-    let extended_analysis =
-        spec.extended_analysis.or_else(|| get_extended_analysis_directive(ast, root)).unwrap_or(true);
+    let extended_analysis_mode = spec
+        .extended_analysis
+        .or_else(|| get_extended_analysis_directive(ast, root))
+        .unwrap_or(ExtendedAnalysisMode::ExtendedAnalysisFull);
     let mut safe_vars = spec.safe_vars.clone();
     safe_vars.extend(shelllint_core::astlib::get_safe_vars_directive(ast, root));
     let shell_type = spec.shell_type.unwrap_or_else(|| determine_shell(ast, spec.fallback_shell, root));
@@ -504,7 +506,7 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
         has_errexit: contains_errexit(ast, root),
         has_noglob: contains_noglob(ast, root),
         has_lastpipe: match shell_type {
-            Shell::Bash => is_option_set(ast, "lastpipe", root),
+            Shell::Bash => contains_lastpipe(ast, root),
             Shell::Dash => false,
             Shell::BusyboxSh => false,
             Shell::Sh => false,
@@ -514,7 +516,8 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
             Shell::Zsh => true,
         },
         has_inherit_errexit: match shell_type {
-            Shell::Bash => is_option_set(ast, "inherit_errexit", root),
+            // POSIX mode enables inherit_errexit by default in Bash.
+            Shell::Bash => contains_inherit_errexit(ast, root) || contains_posix(ast, root),
             Shell::Dash => true,
             Shell::BusyboxSh => true,
             Shell::Sh => true,
@@ -523,16 +526,9 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
             // exits at the `false` under `zsh -fc`).
             Shell::Zsh => true,
         },
-        has_pipefail: match shell_type {
-            Shell::Bash => is_option_set(ast, "pipefail", root),
-            Shell::Dash => is_option_set(ast, "pipefail", root),
-            Shell::BusyboxSh => is_option_set(ast, "pipefail", root),
-            Shell::Sh => is_option_set(ast, "pipefail", root),
-            Shell::Ksh => is_option_set(ast, "pipefail", root),
-            Shell::Zsh => is_option_set(ast, "pipefail", root),
-        },
+        has_pipefail: contains_pipefail(ast, root),
         has_execfail: match shell_type {
-            Shell::Bash => is_option_set(ast, "execfail", root),
+            Shell::Bash => contains_execfail(ast, root),
             _ => false,
         },
         modern_dialects: spec.optional_checks.iter().any(|k| k == MODERN_DIALECTS),
@@ -558,9 +554,16 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
         tree_cache: Default::default(),
     };
     params.variable_flow = get_variable_flow(&params, root).into();
-    // `cfgAnalysis = do guard extendedAnalysis; return $ CF.analyzeControlFlow cfParams root`
-    let cf_params = CfgParameters { cf_lastpipe: params.has_lastpipe, cf_pipefail: params.has_pipefail };
-    params.cfg_analysis = if extended_analysis {
+    // `cfgAnalysis = do guard $ extendedAnalysisMode /= ExtendedAnalysisNone; return $ CF.analyzeControlFlow cfParams root`
+    let cf_params = CfgParameters {
+        cf_lastpipe: params.has_lastpipe,
+        cf_pipefail: params.has_pipefail,
+        // In 'local' mode, sourced files are data-flow boundaries: their
+        // bodies are not inlined into the CFG (bounds memory on large
+        // mutually-sourcing trees). See CFG.cfSourceAsBoundary.
+        cf_source_as_boundary: extended_analysis_mode == ExtendedAnalysisMode::ExtendedAnalysisLocal,
+    };
+    params.cfg_analysis = if extended_analysis_mode != ExtendedAnalysisMode::ExtendedAnalysisNone {
         Some(std::rc::Rc::new(crate::cfg_analysis::analyze_control_flow_with(&cf_params, &params.safe_vars, ast, root)))
     } else {
         None
@@ -569,7 +572,7 @@ pub fn make_parameters<'a>(spec: &AnalysisSpec, ast: &'a Ast, root: Id) -> Param
 }
 
 /// `isNothing $ doAnalysis (guard . not . p) root`: does any token match?
-fn any_token(ast: &Ast, root: Id, p: &dyn Fn(Id) -> bool) -> bool {
+pub fn any_token(ast: &Ast, root: Id, p: &dyn Fn(Id) -> bool) -> bool {
     let mut stack = vec![root];
     while let Some(t) = stack.pop() {
         if p(t) {
@@ -591,63 +594,67 @@ fn short_flag_regex(short_opt: char) -> std::borrow::Cow<'static, Regex> {
     }
 }
 
-/// detect e.g. 'set -o errexit' or 'set -e'
-pub fn is_option_set_(ast: &Ast, long_opt: &str, short_opt: char, root: Id) -> bool {
-    let re = short_flag_regex(short_opt);
+// Detect shell option (`set -o errexit`, `shopt -o -s errexit`, `set -e`, `#!/bin/sh -e`)
+// This is a hack that does not account for flow control, but helps disable certain warnings
+pub fn is_option_set(ast: &Ast, long_opt: &str, short_opt: Option<char>, root: Id) -> bool {
+    let shebang_regex = short_opt.map(short_flag_regex);
     let is_set_option = |t: Id| match ast.get(t) {
-        Token::T_Script(sb, _) => match ast.get(*sb) {
-            Token::T_Literal(str) => matches(str, &re),
-            _ => false,
-        },
+        Token::T_Script(sb, _) => {
+            shebang_regex.as_ref().is_some_and(|re| matches!(ast.get(*sb), Token::T_Literal(str) if matches(str, re)))
+        }
         Token::T_SimpleCommand(..) => {
-            is_unqualified_command(ast, t, "set")
-                && (oversimplify(ast, t).iter().any(|s| s == long_opt)
-                    || get_all_flags(ast, t).iter().any(|(_, f)| *f == short_opt.to_string()))
+            let Some(cmd) = get_command_name(ast, t) else { return false };
+            if cmd != "set" && cmd != "shopt" {
+                return false;
+            }
+            let flags = get_all_flags(ast, t);
+            let has_flag = |f: &str| flags.iter().any(|(_, x)| x == f);
+            let has_string = || oversimplify(ast, t).iter().any(|s| s == long_opt);
+            match cmd.as_str() {
+                "set" => {
+                    (has_string() && has_flag("o")) || short_opt.is_some_and(|c| has_flag(c.encode_utf8(&mut [0; 4])))
+                }
+                "shopt" => has_string() && has_flag("s"),
+                _ => false,
+            }
         }
         _ => false,
     };
     any_token(ast, root, &is_set_option)
 }
 
-pub fn contains_allexport(ast: &Ast, root: Id) -> bool {
-    is_option_set_(ast, "allexport", 'a', root)
-}
-
 /// Does this script mention 'set -e' anywhere?
 /// Used as a hack to disable certain warnings.
 pub fn contains_errexit(ast: &Ast, root: Id) -> bool {
-    is_option_set_(ast, "errexit", 'e', root)
+    is_option_set(ast, "errexit", Some('e'), root)
+}
+
+pub fn contains_allexport(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "allexport", Some('a'), root)
 }
 
 pub fn contains_noglob(ast: &Ast, root: Id) -> bool {
-    is_option_set_(ast, "noglob", 'f', root)
+    is_option_set(ast, "noglob", Some('f'), root)
 }
 
-pub fn contains_set_option(ast: &Ast, opt: &str, root: Id) -> bool {
-    let is_pipefail = |t: Id| match ast.get(t) {
-        Token::T_SimpleCommand(..) => {
-            is_unqualified_command(ast, t, "set")
-                && (oversimplify(ast, t).iter().any(|s| s == opt)
-                    || get_all_flags(ast, t).iter().any(|(_, f)| f == "o"))
-        }
-        _ => false,
-    };
-    any_token(ast, root, &is_pipefail)
+pub fn contains_pipefail(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "pipefail", None, root)
 }
 
-pub fn contains_shopt(ast: &Ast, shopt: &str, root: Id) -> bool {
-    let is_shopt_last_pipe = |t: Id| match ast.get(t) {
-        Token::T_SimpleCommand(..) => {
-            is_unqualified_command(ast, t, "shopt") && oversimplify(ast, t).iter().any(|s| s == shopt)
-        }
-        _ => false,
-    };
-    any_token(ast, root, &is_shopt_last_pipe)
+pub fn contains_lastpipe(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "lastpipe", None, root)
 }
 
-/// Does this script mention 'shopt -s $opt' or 'set -o $opt' anywhere?
-pub fn is_option_set(ast: &Ast, opt: &str, root: Id) -> bool {
-    contains_shopt(ast, opt, root) || contains_set_option(ast, opt, root)
+pub fn contains_execfail(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "execfail", None, root)
+}
+
+pub fn contains_inherit_errexit(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "inherit_errexit", None, root)
+}
+
+pub fn contains_posix(ast: &Ast, root: Id) -> bool {
+    is_option_set(ast, "posix", None, root)
 }
 
 pub fn determine_shell_test(s: &str) -> Shell {
@@ -810,7 +817,7 @@ pub fn used_as_command_name(ast: &Ast, token: Id) -> bool {
 /// `getPath` as a lazy iterator (the token, then its parents), for the
 /// callers that stop early: Haskell's `getPath` list is lazy, and
 /// materialising it is O(depth) per call.
-fn path_iter(ast: &Ast, t: Id) -> impl Iterator<Item = Id> + '_ {
+pub fn path_iter(ast: &Ast, t: Id) -> impl Iterator<Item = Id> + '_ {
     std::iter::successors(Some(t), |&x| ast.parent(x))
 }
 
@@ -919,6 +926,7 @@ pub fn lead_type(params: &Params<'_>, t: Id) -> Scope {
         Token::T_DollarExpansion(_) => Scope::SubshellScope("$(..) expansion".to_string()),
         Token::T_Backticked(_) => Scope::SubshellScope("`..` expansion".to_string()),
         Token::T_Backgrounded(_) => Scope::SubshellScope("backgrounding &".to_string()),
+        Token::T_KshCoprocess(_) => Scope::SubshellScope("backgrounding |&".to_string()),
         Token::T_Subshell(_) => Scope::SubshellScope("(..) group".to_string()),
         Token::T_BatsTest(..) => Scope::SubshellScope("@bats test".to_string()),
         Token::T_CoProcBody(_) => Scope::SubshellScope("coproc".to_string()),
@@ -1265,6 +1273,17 @@ fn modified_variable_command_words(ast: &Ast, base: Id, words: &[Id], zsh: bool)
     let get_wait_variable =
         |list: &[Id]| get_flag_assigned_variable("p", SourceInteger, Some(get_generic_opts(ast, list)));
 
+    // compgen -V arr stores the completions in the array arr rather than printing them
+    let get_compgen_array = |list: &[Id]| -> Option<ModifiedVariable> {
+        let flags = get_generic_opts(ast, list);
+        let (_, (_, value)) = flags.into_iter().find(|(f, _)| f == "V")?;
+        let name = get_literal_string(ast, value)?;
+        if !is_variable_name(&name) {
+            return None;
+        }
+        Some((base, value, name, DataArray(SourceExternal)))
+    };
+
     // mapfile has some curious syntax allowing flags plus 0..n variable names
     // where only the first non-option one is used if any.
     let get_mapfile_array = |base: Id, rest: &[Id]| -> Option<ModifiedVariable> {
@@ -1376,6 +1395,7 @@ fn modified_variable_command_words(ast: &Ast, base: Id, words: &[Id], zsh: bool)
 
         "mapfile" => get_mapfile_array(base, rest).into_iter().collect(),
         "readarray" => get_mapfile_array(base, rest).into_iter().collect(),
+        "compgen" => get_compgen_array(rest).into_iter().collect(),
 
         "DEFINE_boolean" => get_flag_variable(rest).into_iter().collect(),
         "DEFINE_float" => get_flag_variable(rest).into_iter().collect(),
@@ -1610,5 +1630,27 @@ pub fn is_test_command(ast: &Ast, t: Id) -> bool {
         Token::T_Annotation(_, t) => is_test_command(ast, *t),
         Token::T_Pipeline(_, cmds) if cmds.len() == 1 => is_test_command(ast, cmds[0]),
         _ => false,
+    }
+}
+
+/// Checks whether the current parent path is part of a condition.
+/// `path` is a `getPath` result: the token first, then its parents.
+pub fn is_condition(ast: &Ast, path: &[Id]) -> bool {
+    // foldr go (const False) xs x: walk (child, parent) pairs upwards.
+    path.windows(2).any(|w| {
+        let (child, parent) = (w[0], w[1]);
+        // count anything in a @test as conditional
+        matches!(ast.get(child), Token::T_BatsTest(..)) || get_condition_children(ast, parent).contains(&child)
+    })
+}
+
+fn get_condition_children(ast: &Ast, t: Id) -> Vec<Id> {
+    match ast.get(t) {
+        Token::T_AndIf(left, _right) => vec![*left],
+        Token::T_OrIf(left, _right) => vec![*left],
+        Token::T_IfExpression(conditions, _elses) => conditions.iter().filter_map(|(c, _)| c.last().copied()).collect(),
+        Token::T_WhileExpression(c, _l) => c.last().copied().into_iter().collect(),
+        Token::T_UntilExpression(c, _l) => c.last().copied().into_iter().collect(),
+        _ => vec![],
     }
 }

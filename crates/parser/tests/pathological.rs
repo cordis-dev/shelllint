@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Parser performance regressions (port of ShellCheck Parser.hs, e11f964).
+// Parser performance regressions (port of ShellCheck Parser.hs, 5e068a5).
 //
 // Each input must parse in under TIME_LIMIT inside an address-space-capped
 // child process (this test binary re-run with `--exact <name>` and

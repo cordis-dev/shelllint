@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Port of the tests of ShellCheck src/ShellCheck/Checker.hs and
-// src/ShellCheck/EditorConfig.hs (e11f964), plus pipeline tests checked
-// against the oracle (koalaman/shellcheck v0.11.0-171-ge11f964).
+// src/ShellCheck/EditorConfig.hs (5e068a5), plus pipeline tests checked
+// against the oracle (koalaman/shellcheck v0.12.0).
 //
 // Tests whose outcome depends on a check that is not ported yet are
 // `#[ignore = "needs <check>"]`; that includes `null` results that would
@@ -17,8 +17,8 @@ use shelllint_checker::editorconfig::{
 use shelllint_checker::filepath::take_directory;
 use shelllint_checker::{check_script, check_script_codes, decode_string, sort_messages};
 use shelllint_core::interface::{
-    CheckSpec, Code, Comment, ErrorMessage, MockedSystemInterface, Position, PositionedComment, Severity, Shell,
-    SystemInterface, empty_check_spec, mock_rc_file, mocked_system_interface, new_positioned_comment,
+    CheckSpec, Code, Comment, ErrorMessage, ExtendedAnalysisMode, MockedSystemInterface, Position, PositionedComment,
+    Severity, Shell, SystemInterface, empty_check_spec, mock_rc_file, mocked_system_interface, new_positioned_comment,
 };
 
 // ---- Checker.hs test helpers ---------------------------------------------
@@ -171,6 +171,83 @@ fn prop_editor_config_non_matching_section_ignored() {
 #[test]
 fn prop_finds_parse_issue() {
     assert_eq!(check("echo \"$12\""), vec![1037]);
+}
+
+#[test]
+fn prop_ksh_coprocess_read() {
+    assert_eq!(check("#!/bin/ksh\nprintf '%s\\n' data |&\nread -pr record\nprintf '%s\\n' \"$record\""), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_read_without_spaces() {
+    assert_eq!(check("#!/bin/ksh\nprintf '%s\\n' data|&read -r record <&p\nprintf '%s\\n' \"$record\""), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_assignment_scope() {
+    assert_eq!(
+        check("#!/bin/ksh\nvalue=parent\nvalue=child && : |&\nwait \"$!\"\nprintf '%s\\n' \"$value\""),
+        vec![2030, 2031]
+    );
+}
+
+#[test]
+fn prop_ksh_coprocess_eof() {
+    assert_eq!(check("#!/bin/ksh\ntrue|&"), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_filename() {
+    assert_eq!(check_with_spec(&[], CheckSpec { filename: "example.ksh".into(), ..spec("true|&") }), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_directive() {
+    assert_eq!(check("#!/bin/bash\n#shellcheck shell=ksh\ntrue|&"), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_rc() {
+    assert_eq!(check_with_rc("shell=ksh\n", spec("#!/bin/bash\ntrue|&")), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_directive_overrides_rc() {
+    assert_eq!(check_with_rc("shell=bash\n", spec("#!/bin/bash\n#shellcheck shell=ksh\ntrue|&")), none());
+}
+
+#[test]
+fn prop_ksh_coprocess_override() {
+    assert_eq!(
+        check_with_spec(&[], CheckSpec { shell_type_override: Some(Shell::Ksh), ..spec("#!/bin/bash\ntrue|&") }),
+        none()
+    );
+}
+
+#[test]
+fn prop_ksh_coprocess_in_sourced_code() {
+    assert_eq!(check_with_includes(&[("helper", "#!/bin/bash\ntrue |&")], "#!/bin/ksh\n. helper"), none());
+}
+
+#[test]
+fn prop_bash_stderr_pipe() {
+    assert_eq!(check("#!/bin/bash\nprintf '%s\\n' data |&\ncat"), none());
+}
+
+#[test]
+fn prop_bash_override_keeps_stderr_pipe() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec { shell_type_override: Some(Shell::Bash), ..spec("#!/bin/ksh\n#shellcheck shell=ksh\ntrue|&") }
+        ),
+        vec![1072]
+    );
+}
+
+#[test]
+fn prop_sh_stderr_pipe() {
+    assert_eq!(check("#!/bin/sh\nprintf '%s\\n' data |& cat"), vec![3029]);
 }
 
 #[test]
@@ -455,6 +532,101 @@ fn prop_can_disable_shebang_warning() {
 }
 
 #[test]
+fn prop_warns_but_ignores_leading_comment_with_filename() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.sh".into(),
+                ..spec("# /usr/bin/python is an interpreter\n/usr/bin/python \"$@\"")
+            }
+        ),
+        vec![1113, 2148]
+    );
+}
+
+#[test]
+fn prop_can_ignore_leading_format_warning1() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.sh".into(),
+                ..spec("# /usr/bin/python is an interpreter\n# shellcheck disable=SC1113\n/usr/bin/python \"$@\"")
+            }
+        ),
+        vec![2148]
+    );
+}
+
+// This technically avoids the warning, but either way
+#[test]
+fn prop_can_ignore_leading_format_warning2() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.sh".into(),
+                ..spec("# shellcheck disable=SC1113\n# /usr/bin/python is an interpreter\n/usr/bin/python \"$@\"")
+            }
+        ),
+        vec![2148]
+    );
+}
+
+#[test]
+fn prop_can_ignore_leading_format_warning3() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.sh".into(),
+                ..spec(
+                    "# /etc/profile -- Shell Initialization\n# shellcheck disable=SC1113 shell=sh\nVAR=VALUE\nexport VAR\n"
+                )
+            }
+        ),
+        none()
+    );
+}
+
+#[test]
+fn prop_only_first_line_can_trigger_missing_bang_warning() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.sh".into(),
+                ..spec("# shell init file\n# /etc/profile is my name and init is my game\n echo 'Hello World' >&2\n")
+            }
+        ),
+        vec![2148]
+    );
+}
+
+#[test]
+fn prop_bang_in_leading_comment_is_not_shebang() {
+    assert_eq!(
+        check_with_spec(
+            &[],
+            CheckSpec {
+                filename: "file.bash".into(),
+                ..spec("# Notes:\n#  ! python is needed for the helper\necho $1\n")
+            }
+        ),
+        vec![2086]
+    );
+}
+
+#[test]
+fn prop_still_warns_about_spaced_shebang_after_comment() {
+    assert_eq!(
+        check_with_spec(&[], CheckSpec { filename: "file.sh".into(), ..spec("# Copyright\n#  !/bin/sh\necho b\n") }),
+        vec![1115, 1128]
+    );
+}
+
+#[test]
 fn prop_can_disable_all_warnings() {
     assert_eq!(
         check_with_spec(
@@ -495,6 +667,17 @@ fn prop_sourced_file_uses_original_shell_extension() {
             CheckSpec { filename: "file.bash".into(), check_sourced: true, ..spec("source file.ksh") }
         ),
         vec![2079]
+    );
+}
+
+#[test]
+fn prop_sourced_command_in_expansion_doesnt_crash() {
+    assert_eq!(
+        check_with_spec(
+            &[("lib.sh", "echo hello")],
+            CheckSpec { filename: "file.bash".into(), check_sourced: true, ..spec("x=$(source lib.sh)") }
+        ),
+        vec![2034]
     );
 }
 
@@ -572,6 +755,14 @@ fn prop_broken_rc_gets_warning() {
 fn prop_broken_rc_gets_warning_parse_part() {
     // The parser half of prop_brokenRcGetsWarning.
     assert!(check_with_rc("rofl", CheckSpec { ignore_rc: false, ..spec("#!/bin/sh\necho $1") }).contains(&1134));
+}
+
+#[test]
+fn prop_unknown_rc_directive_gets_warning() {
+    assert_eq!(
+        check_with_rc("foo=bar", CheckSpec { ignore_rc: false, ..spec("#!/bin/sh\necho $1") }),
+        vec![1107, 2086]
+    );
 }
 
 #[test]
@@ -894,8 +1085,8 @@ fn prop_flag_wins_when_suppressing_dfa1() {
         check_with_rc(
             "extended-analysis=false",
             CheckSpec {
-                extended_analysis: Some(true),
-                ..spec("#!/bin/sh\n# shellcheck extended-analysis=false\nexit; foo;")
+                extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisFull),
+                ..spec("#!/bin/sh\n# shellcheck extended-analysis=none\nexit; foo;")
             }
         ),
         vec![2317]
@@ -908,12 +1099,65 @@ fn prop_flag_wins_when_suppressing_dfa2() {
         check_with_rc(
             "extended-analysis=true",
             CheckSpec {
-                extended_analysis: Some(false),
-                ..spec("#!/bin/sh\n# shellcheck extended-analysis=true\nexit; foo;")
+                extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisNone),
+                ..spec("#!/bin/sh\n# shellcheck extended-analysis=full\nexit; foo;")
             }
         ),
         none()
     );
+}
+
+// 'local' still does data-flow analysis within a file...
+#[test]
+fn prop_local_keeps_intra_file_dfa() {
+    let result = get_errors(
+        &mocked_system_interface(vec![]),
+        CheckSpec {
+            extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisLocal),
+            ..spec("#!/bin/sh\nexit; foo;")
+        },
+    );
+    assert!(result.contains(&2317), "{result:?}");
+}
+
+// ...but treats sourced files as boundaries, so it does not use data flow
+// from a sourced file (here: that f() always exits) the way 'full' does.
+#[test]
+fn prop_local_treats_sources_as_boundary() {
+    let result = get_errors(
+        &mocked_system_interface(files(&[("lib", "f() { exit 1; }")])),
+        CheckSpec {
+            check_sourced: true,
+            extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisLocal),
+            ..spec("#!/bin/sh\nsource lib\nf\nfoo")
+        },
+    );
+    assert!(!result.contains(&2317), "{result:?}");
+}
+
+#[test]
+fn prop_local_directive_treats_sources_as_boundary() {
+    let result = get_errors(
+        &mocked_system_interface(files(&[("lib", "f() { exit 1; }")])),
+        CheckSpec {
+            check_sourced: true,
+            ..spec("#!/bin/sh\n# shellcheck extended-analysis=local\nsource lib\nf\nfoo")
+        },
+    );
+    assert!(!result.contains(&2317), "{result:?}");
+}
+
+#[test]
+fn prop_full_follows_data_flow_into_sources() {
+    let result = get_errors(
+        &mocked_system_interface(files(&[("lib", "f() { exit 1; }")])),
+        CheckSpec {
+            check_sourced: true,
+            extended_analysis: Some(ExtendedAnalysisMode::ExtendedAnalysisFull),
+            ..spec("#!/bin/sh\nsource lib\nf\nfoo")
+        },
+    );
+    assert!(result.contains(&2317), "{result:?}");
 }
 
 // ---- pipeline tests (expected values from the oracle) ---------------------

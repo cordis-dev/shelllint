@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedExpansions`, lines 842-857 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkUnquotedExpansions`, lines 826-841 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_quote_free, used_as_command_name};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

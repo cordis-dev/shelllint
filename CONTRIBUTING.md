@@ -13,7 +13,7 @@ with this port here, not upstream.
 > **Every behaviour change must match upstream ShellCheck at the pinned commit,
 > or carry a `// DIVERGENCE:` note.**
 
-The pinned commit is `e11f964`, in the submodule `reference/shellcheck`.
+The pinned commit is `5e068a5` (v0.12.0), in the submodule `reference/shellcheck`.
 
 - "Behaviour" covers which warnings fire, their SC codes, their positions,
   message text, severities, fixes, directive handling, configuration handling,
@@ -103,25 +103,25 @@ To fix a check that produces wrong output:
    regression test next to the check or in the crate's `tests/` directory.
 4. Run the gates.
 
-## The oracle (real ShellCheck via Docker)
+## The oracle (real ShellCheck in a container)
 
 The real ShellCheck binary decides how the port should behave on inputs that
-the unit tests do not cover:
+the unit tests do not cover. Use the image of the pinned release, with podman
+or docker:
 
 ```bash
-printf '%s\n' 'echo $foo' | docker run --rm -i koalaman/shellcheck:latest -s bash -f gcc -
+printf '%s\n' 'echo $foo' | podman run --rm -i docker.io/koalaman/shellcheck:v0.12.0 -s bash -f gcc -
 printf '%s\n' 'echo $foo' | shelllint -s bash -f gcc -
 ```
 
 - Compare with `-f json1` when you need exact positions and fixes.
-- Check that the image's version matches the pinned commit:
-  `docker run --rm koalaman/shellcheck:latest --version`. The `latest` tag
-  moves. If it has moved past `e11f964`, a difference may come from new
-  upstream behaviour and not from a bug in the port.
+- Use the versioned tag, not `latest`: `latest` moves, and a difference may
+  then come from new upstream behaviour and not from a bug in the port.
 - Where an upstream unit test and the oracle disagree, the unit test wins for
   the `report` gate. The oracle wins for end-to-end behaviour.
-- You only need Docker to investigate or to regenerate the corpus
-  (`tools/validate_corpus.py`). The gates use the stored oracle results.
+- You only need a container engine to investigate or to regenerate the corpus
+  (`tools/validate_corpus.py`, which uses `$CONTAINER_ENGINE`, else podman,
+  else docker). The gates use the stored oracle results.
 
 ## Code style
 
@@ -134,7 +134,7 @@ printf '%s\n' 'echo $foo' | shelllint -s bash -f gcc -
 
   ```rust
   // SPDX-License-Identifier: GPL-3.0-or-later
-  // Port of ShellCheck src/ShellCheck/Analytics.hs `checkFoo`, lines 100-120 (e11f964)
+  // Port of ShellCheck src/ShellCheck/Analytics.hs `checkFoo`, lines 100-120 (5e068a5)
   ```
 
   For a file with no upstream source, write `; no Haskell counterpart` in
@@ -155,7 +155,7 @@ printf '%s\n' 'echo $foo' | shelllint -s bash -f gcc -
 When upstream ShellCheck changes, we move the submodule to a new commit and
 port the diff. Do this in a dedicated pull request: bump the submodule,
 regenerate the corpus (see `docs/phase0.md`), port the changed checks and
-update the `(e11f964)` provenance markers. Do not mix it with other changes.
+update the `(5e068a5)` provenance markers. Do not mix it with other changes.
 
 ## Licensing of contributions
 

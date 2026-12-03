@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLonelyDotDash`, lines 2019-2024 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkLonelyDotDash`, lines 2013-2018 (5e068a5)
 
 use shelllint_analyzer::analyzerlib::{Comments, Params, is_unqualified_command};
 use shelllint_analyzer::api::{CheckEntry, CheckKind};

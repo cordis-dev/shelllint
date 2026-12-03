@@ -110,8 +110,10 @@ fn strict_rc_rejects_bad_value() {
     let (code, _, err) = run(&["--strict-rc", "x.sh"], &d);
     assert_eq!(code, 2, "{err}");
     assert!(err.contains("bash-version"), "{err}");
-    // Otherwise a bad value is ignored, like the other rc keys.
-    assert_eq!(run(&["x.sh"], &d).0, 0);
+    // Otherwise a bad value is reported (SC1146) and ignored, like the other rc keys.
+    let (code, out, _) = run(&["x.sh"], &d);
+    assert_eq!(code, 1);
+    assert!(out.contains("SC1146"), "{out}");
     for ok in ["3.2", "4", "\"5.3\"", "'4.4'"] {
         std::fs::write(d.join(".shellcheckrc"), format!("bash-version={ok}\n")).unwrap();
         assert_eq!(run(&["--strict-rc", "x.sh"], &d).0, 0, "{ok}");

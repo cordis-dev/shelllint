@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Port of ShellCheck src/ShellCheck/Analytics.hs `checkPipeToNowhere`, lines 3856-4022 (e11f964)
+// Port of ShellCheck src/ShellCheck/Analytics.hs `checkPipeToNowhere`, lines 3844-4010 (5e068a5)
 
 use std::collections::BTreeMap;
 

@@ -2,7 +2,8 @@
 // Needs a real zsh, which Windows runners don't have.
 #![cfg(unix)]
 // DIVERGENCE: shelllint-only tests for the codes this lane turns off or rewrites under zsh
-// (SC2277, SC2270, SC2275, SC2051, SC2180, SC2082, SC2296-2301, SC2338, SC2118).
+// (SC2277, SC2270, SC2275, SC2051, SC2180, SC2082, SC2296-2301, SC2338), and SC2118,
+// which upstream has since removed.
 //
 // Each (d) code has a repro that is silent under zsh and unchanged under bash, with the
 // zsh evidence next to it.
@@ -138,12 +139,14 @@ fn sc2338_zsh_is_off_even_when_enabled() {
     assert_eq!(zsh_run("x=y; [[ $x = y ]] && [[ $x == y ]] && print ok"), "ok");
 }
 
-// ---- SC2118 (ksh only) ----
+// ---- SC2118 (removed upstream) ----
 
+// ShellCheck v0.12.0 dropped SC2118: ksh's `|&` starts a coprocess. In zsh it is
+// still a stderr pipe, so neither shell warns.
 #[test]
-fn sc2118_stderr_pipe_stays_ksh_only() {
-    assert_eq!(lane(&ksh("a |& b\n")), vec![2118]);
-    assert!(!lane(&zsh("a |& b\n")).contains(&2118));
+fn sc2118_is_gone_for_ksh_and_zsh() {
+    assert_eq!(lane(&ksh("a |& b\n")), Vec::<u32>::new());
+    assert_eq!(lane(&zsh("a |& b\n")), Vec::<u32>::new());
     zsh_parses("a |& b");
 }
 
